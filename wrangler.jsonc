@@ -18,7 +18,7 @@
     }
   ],
   "vars": {
-    "APP_URL": "http://localhost:8787",
-    "ALLOWED_EMAILS": ""
+    // PLACEHOLDER: substituir pelo URL real do Worker depois do primeiro deploy (ver README).
+    "APP_URL": "http://localhost:8787"
   }
 }

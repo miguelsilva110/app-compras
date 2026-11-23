@@ -1,0 +1,5 @@
+# Copie para .dev.vars (ignorado pelo git) e preencha. Nunca coloque segredos reais neste ficheiro.
+GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-client-secret
+ALLOWED_EMAILS=voce@example.com,outra.pessoa@example.com
+APP_URL=http://localhost:8787

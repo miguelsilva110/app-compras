@@ -1,0 +1,140 @@
+# Compras
+
+Aplicação web instalável (PWA) para comparar preços de produtos entre lojas e montar a lista de compras. Cada produto tem ofertas em várias lojas; a aplicação ordena-as pelo preço por unidade, com a opção "Qualquer marca" ou "Mesma marca", e a lista de compras mostra em que loja comprar cada produto. A lista e as comparações abrem sem ligação à internet; gravar alterações exige ligação.
+
+Stack: Cloudflare Workers (API em Hono) + D1 (SQLite) + ficheiros estáticos no próprio Worker, com a interface em React. O início de sessão é feito com Google, e só os emails em `ALLOWED_EMAILS` entram.
+
+## Desenvolvimento local
+
+1. Instalar dependências:
+
+   ```sh
+   npm install
+   ```
+
+2. Criar o ficheiro de variáveis locais a partir do exemplo (o `.dev.vars` está no `.gitignore`) e preencher os valores:
+
+   ```sh
+   cp .dev.vars.example .dev.vars
+   ```
+
+   Variáveis: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAILS` (emails separados por vírgula) e `APP_URL` (`http://localhost:8787` em local). Para o início de sessão funcionar em local é preciso um cliente OAuth da Google com o URI de redirecionamento `http://localhost:8787/auth/google/callback` (ver passo 6 do deploy).
+
+3. Aplicar a migração à base de dados local:
+
+   ```sh
+   npx wrangler d1 migrations apply app-compras --local
+   ```
+
+4. Compilar a interface e arrancar o Worker local:
+
+   ```sh
+   npm run build
+   npm run dev:worker
+   ```
+
+   A aplicação fica em http://localhost:8787. O comando `npm run build` tem de ser repetido quando a interface muda, porque o Worker serve a pasta `dist/`.
+
+5. Testes e verificação de tipos:
+
+   ```sh
+   npm test
+   npm run typecheck
+   ```
+
+## Plano grátis da Cloudflare
+
+Consultado em 2026-11-23 nas páginas oficiais da Cloudflare:
+
+- https://developers.cloudflare.com/workers/platform/pricing/
+- https://developers.cloudflare.com/workers/platform/limits/
+- https://developers.cloudflare.com/d1/platform/pricing/
+- https://developers.cloudflare.com/d1/platform/limits/
+
+Limites do plano Workers Free relevantes para uma aplicação com um utilizador:
+
+| Recurso | Limite no plano grátis |
+| --- | --- |
+| Pedidos ao Worker | 100 000 por dia (reinicia às 00:00 UTC) |
+| Pedidos a ficheiros estáticos | Grátis e sem limite |
+| Tempo de CPU | 10 ms por pedido |
+| D1: linhas lidas | 5 milhões por dia |
+| D1: linhas escritas | 100 000 por dia |
+| D1: armazenamento | 5 GB no total da conta (máximo de 500 MB por base de dados) |
+| D1: bases de dados | 10 por conta |
+| D1: consultas por pedido ao Worker | 50 |
+
+Conclusão: o plano grátis cobre este uso. Os pedidos à interface (HTML, JavaScript, ícones) são ficheiros estáticos e não contam para os 100 000 pedidos diários; só contam os pedidos a `/api/*` e `/auth/*`. Ao passar um limite diário, as operações desse tipo falham até às 00:00 UTC; os limites podem ser retirados passando ao plano pago.
+
+Estas páginas foram obtidas com sucesso. Os valores podem mudar, por isso confirme-os nas páginas acima antes de depender deles.
+
+## Deploy (para o Miguel)
+
+Nada disto está feito: o `database_id` em `wrangler.jsonc` é um valor de substituição e não há credenciais Google nem Worker publicado.
+
+1. Iniciar sessão na Cloudflare e criar a base de dados D1:
+
+   ```sh
+   npx wrangler login
+   npx wrangler d1 create app-compras
+   ```
+
+2. Copiar o `database_id` devolvido para `d1_databases[0].database_id` em `wrangler.jsonc`.
+
+3. Aplicar as migrações na base remota:
+
+   ```sh
+   npx wrangler d1 migrations apply app-compras --remote
+   ```
+
+4. Fazer um primeiro deploy para obter o URL do Worker (o início de sessão ainda não funciona nesta fase):
+
+   ```sh
+   npm run deploy
+   ```
+
+   O `wrangler` mostra o URL, do tipo `https://app-compras.<subdomínio>.workers.dev`.
+
+5. Em `wrangler.jsonc`, substituir o valor de `vars.APP_URL` (`http://localhost:8787`, marcado como valor de substituição) pelo URL do Worker, sem barra final.
+
+6. Criar as credenciais OAuth na Google Cloud (https://console.cloud.google.com/):
+   1. Criar ou escolher um projeto.
+   2. Em "APIs e serviços", configurar o ecrã de consentimento OAuth (tipo "Externo", com o seu email como utilizador de teste, ou "Interno" se usar Google Workspace).
+   3. Em "Credenciais", criar um "ID de cliente OAuth" do tipo "Aplicação Web".
+   4. Em "URIs de redirecionamento autorizados", adicionar:
+      - `${APP_URL}/auth/google/callback`, por exemplo `https://app-compras.<subdomínio>.workers.dev/auth/google/callback`
+      - `http://localhost:8787/auth/google/callback` (desenvolvimento local)
+   5. Guardar o ID de cliente e o segredo de cliente. Não os coloque no repositório.
+
+7. Configurar os segredos do Worker (cada comando pede o valor):
+
+   ```sh
+   npx wrangler secret put GOOGLE_CLIENT_ID
+   npx wrangler secret put GOOGLE_CLIENT_SECRET
+   npx wrangler secret put ALLOWED_EMAILS
+   ```
+
+   `ALLOWED_EMAILS` é uma lista de emails separados por vírgula, por exemplo `eu@gmail.com,outra.pessoa@gmail.com`. Não está em `vars` de `wrangler.jsonc` para não colidir com o segredo do mesmo nome.
+
+8. Fazer o deploy final com o `APP_URL` correto:
+
+   ```sh
+   npm run deploy
+   ```
+
+### Verificação no telemóvel
+
+Abrir o URL do Worker no telemóvel e confirmar, por ordem:
+
+- [ ] Entrar com Google.
+- [ ] Um email fora da lista é recusado.
+- [ ] Instalar no ecrã inicial e abrir como aplicação.
+- [ ] Criar uma loja, um produto e três ofertas em lojas diferentes.
+- [ ] "Qualquer marca" e "Mesma marca" dão as ordens corretas.
+- [ ] Escolher uma oferta.
+- [ ] Adicionar à lista e ver a loja certa.
+- [ ] Ligar o modo de avião: a lista e as comparações abrem, e gravar mostra a mensagem de falta de ligação.
+
+## Privacidade e IA
+
+A fase de IA ainda não foi construída. Esta versão não envia dados da aplicação para nenhum serviço de IA. Os dados (lojas, produtos, ofertas, lista) ficam na base D1 da sua conta Cloudflare e numa cópia local no telemóvel; a Google só recebe o pedido de início de sessão.
