@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, OfflineError, UnauthorizedError, api } from '../../src/web/api'
+import { ApiError, OfflineError, REQUEST_TIMEOUT_MS, UnauthorizedError, api } from '../../src/web/api'
 import {
   clearLocalSnapshot,
   loadLocalSnapshot,
@@ -30,8 +30,14 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
+
+const hangUntilAborted = (_input: RequestInfo | URL, init?: RequestInit) =>
+  new Promise<Response>((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+  })
 
 describe('localStore', () => {
   it('guarda e lê o snapshot', async () => {
@@ -53,6 +59,15 @@ describe('refreshSnapshot', () => {
     expect(await refreshSnapshot()).toEqual(newSnapshot)
     expect(fetchMock).toHaveBeenCalledWith('/api/snapshot', expect.objectContaining({ method: 'GET', credentials: 'same-origin' }))
     expect(await loadLocalSnapshot()).toEqual(newSnapshot)
+  })
+
+  it('sem resposta a tempo devolve a cópia local', async () => {
+    await saveLocalSnapshot(oldSnapshot)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    fetchMock.mockImplementationOnce(hangUntilAborted)
+    const pending = refreshSnapshot()
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS)
+    expect(await pending).toEqual(oldSnapshot)
   })
 
   it('offline devolve a cópia local', async () => {
@@ -112,6 +127,36 @@ describe('mutate', () => {
     expect(await loadLocalSnapshot()).toEqual(oldSnapshot)
   })
 
+  it('se a gravação passou mas o refresh devolve 500, devolve o resultado e mantém a cópia', async () => {
+    await saveLocalSnapshot(oldSnapshot)
+    fetchMock
+      .mockResolvedValueOnce(json({ ok: true }))
+      .mockResolvedValueOnce(json({ error: 'Erro interno' }, 500))
+    expect(await mutate('DELETE', '/api/stores/s1')).toEqual({ ok: true })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(await loadLocalSnapshot()).toEqual(oldSnapshot)
+  })
+
+  it('se a gravação passou mas o refresh devolve 401, devolve o resultado e mantém a cópia', async () => {
+    await saveLocalSnapshot(oldSnapshot)
+    fetchMock
+      .mockResolvedValueOnce(json({ ok: true }))
+      .mockResolvedValueOnce(json({ error: 'Sessão inválida' }, 401))
+    expect(await mutate('DELETE', '/api/stores/s1')).toEqual({ ok: true })
+    expect(await loadLocalSnapshot()).toEqual(oldSnapshot)
+  })
+
+  it('se a gravação não responde a tempo, lança OfflineError com mensagem cautelosa e não faz refresh', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    fetchMock.mockImplementationOnce(hangUntilAborted)
+    const pending = mutate('POST', '/api/stores', { name: 'Lidl' }).catch((e: unknown) => e)
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS)
+    const error = await pending
+    expect(error).toBeInstanceOf(OfflineError)
+    expect((error as OfflineError).message).toBe('Sem ligação. A gravação pode não ter sido feita.')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('401 lança UnauthorizedError', async () => {
     fetchMock.mockResolvedValueOnce(json({ error: 'Sessão inválida' }, 401))
     await expect(mutate('POST', '/api/stores', { name: 'Lidl' })).rejects.toBeInstanceOf(UnauthorizedError)
@@ -132,6 +177,26 @@ describe('api', () => {
   it('get offline lança OfflineError com mensagem de leitura', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await expect(api.get('/api/snapshot')).rejects.toMatchObject({ name: 'OfflineError', message: 'Sem ligação.' })
+  })
+
+  it('get sem resposta a tempo lança OfflineError com mensagem de leitura', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    fetchMock.mockImplementationOnce(hangUntilAborted)
+    const pending = api.get('/api/snapshot').catch((e: unknown) => e)
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS)
+    expect(await pending).toMatchObject({ name: 'OfflineError', message: 'Sem ligação.' })
+  })
+
+  it('o pedido leva um sinal de abortar e não aborta antes do limite', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    fetchMock.mockImplementationOnce(hangUntilAborted)
+    const pending = api.get('/api/snapshot').catch((e: unknown) => e)
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1)
+    const signal = fetchMock.mock.calls[0]?.[1]?.signal
+    expect(signal).toBeInstanceOf(AbortSignal)
+    expect(signal?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await pending).toBeInstanceOf(OfflineError)
   })
 
   it('401 lança UnauthorizedError', async () => {

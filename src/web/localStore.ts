@@ -46,8 +46,8 @@ export async function mutate<T>(method: string, path: string, body?: unknown): P
   const result = await api.send<T>(method, path, body)
   try {
     await refreshSnapshot()
-  } catch (error) {
-    if (!(error instanceof OfflineError)) throw error
+  } catch {
+    // a gravação já foi feita; falhar aqui levaria a gravar duas vezes
   }
   return result
 }

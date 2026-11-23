@@ -22,6 +22,8 @@ export class ApiError extends Error {
   }
 }
 
+export const REQUEST_TIMEOUT_MS = 10_000
+
 const FALLBACK_MESSAGE = 'Ocorreu um erro. Tente novamente.'
 
 async function readErrorMessage(response: Response): Promise<string> {
@@ -44,11 +46,24 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     init.body = JSON.stringify(body)
   }
 
+  const controller = new AbortController()
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, REQUEST_TIMEOUT_MS)
+  init.signal = controller.signal
+
   let response: Response
   try {
     response = await fetch(path, init)
   } catch {
+    if (timedOut) {
+      throw new OfflineError(isWrite ? 'Sem ligação. A gravação pode não ter sido feita.' : 'Sem ligação.')
+    }
     throw new OfflineError(isWrite ? 'Sem ligação. Não foi possível gravar.' : 'Sem ligação.')
+  } finally {
+    clearTimeout(timer)
   }
 
   if (response.status === 401) throw new UnauthorizedError()
