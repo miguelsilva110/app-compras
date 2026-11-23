@@ -44,7 +44,7 @@ const initial: Snapshot = {
       pricePerBaseCents: 99,
       quality: 5,
       notes: '',
-      nutrition: { energyKcal: 350, carbs: 77.5 },
+      nutrition: { energyKcal: 350, fat: 1.6, carbs: 77.5 },
     },
   ],
   choices: [{ productId: 'p1', kind: 'offer', offerId: 'o2' }],
@@ -475,6 +475,9 @@ describe('CompareScreen', () => {
     expect(within(details).getByText('Nutrição por 100 g/ml')).toBeTruthy()
     expect(within(details).getByText('Energia')).toBeTruthy()
     expect(within(details).getByText('350 kcal')).toBeTruthy()
+    expect(within(details).getByText('Lípidos')).toBeTruthy()
+    expect(within(details).queryByText('Gordura')).toBeNull()
+    expect(within(details).getByText('1,6 g')).toBeTruthy()
     expect(within(details).getByText('Hidratos de carbono')).toBeTruthy()
     expect(within(details).getByText('77,5 g')).toBeTruthy()
   })

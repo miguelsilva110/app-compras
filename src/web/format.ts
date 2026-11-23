@@ -6,7 +6,7 @@ const UNIT_LABELS: Record<Unit, string> = { g: 'g', kg: 'kg', ml: 'ml', l: 'L', 
 
 export const NUTRITION_ROWS: { key: keyof Nutrition; label: string; unit: string }[] = [
   { key: 'energyKcal', label: 'Energia', unit: 'kcal' },
-  { key: 'fat', label: 'Gordura', unit: 'g' },
+  { key: 'fat', label: 'Lípidos', unit: 'g' },
   { key: 'saturates', label: 'Saturados', unit: 'g' },
   { key: 'carbs', label: 'Hidratos de carbono', unit: 'g' },
   { key: 'sugars', label: 'Açúcares', unit: 'g' },

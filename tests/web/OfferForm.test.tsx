@@ -289,6 +289,15 @@ describe('OfferForm: validação', () => {
     expect(JSON.parse(writes(fetchMock)[0]?.[1]?.body as string).nutrition).toEqual({ protein: 7.5, salt: 0 })
   })
 
+  it('os campos de nutrição usam os rótulos pt-PT da lista', () => {
+    renderForm()
+
+    for (const label of ['Lípidos', 'Saturados', 'Hidratos de carbono', 'Açúcares', 'Fibra', 'Proteína', 'Sal']) {
+      expect(screen.getByLabelText(label)).toBeTruthy()
+    }
+    expect(screen.queryByLabelText('Gordura')).toBeNull()
+  })
+
   it('envia a qualidade escolhida e permite limpar', async () => {
     const fetchMock = mockFetch(() => json({ offer: existingOffer, created: true }, 201))
     renderForm()

@@ -20,7 +20,7 @@ const DEFAULT_UNITS: Record<UnitKind, Unit> = { weight: 'g', volume: 'ml', count
 
 const NUTRITION_FIELDS: { key: keyof Nutrition; label: string }[] = [
   { key: 'energyKcal', label: 'Energia (kcal)' },
-  { key: 'fat', label: 'Gordura' },
+  { key: 'fat', label: 'Lípidos' },
   { key: 'saturates', label: 'Saturados' },
   { key: 'carbs', label: 'Hidratos de carbono' },
   { key: 'sugars', label: 'Açúcares' },
