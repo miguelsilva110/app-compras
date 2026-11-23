@@ -19,6 +19,7 @@ export type SessionControls = {
 export function useSession(): SessionControls {
   const [session, setSession] = useState<Session>({ status: 'loading' })
   const refreshing = useRef(false)
+  const refreshQueued = useRef(false)
   const epoch = useRef(0)
 
   const endSession = useCallback(async () => {
@@ -27,9 +28,7 @@ export function useSession(): SessionControls {
     setSession({ status: 'login' })
   }, [])
 
-  const reload = useCallback(async () => {
-    if (refreshing.current) return
-    refreshing.current = true
+  const refreshOnce = useCallback(async () => {
     const startedIn = epoch.current
     try {
       const { snapshot, offline } = await refreshSnapshotStatus()
@@ -45,10 +44,26 @@ export function useSession(): SessionControls {
         const message = error instanceof Error ? error.message : 'Ocorreu um erro. Tente novamente.'
         setSession((current) => (current.status === 'ready' ? current : { status: 'unavailable', message }))
       }
-    } finally {
-      refreshing.current = false
     }
   }, [endSession])
+
+  const reload = useCallback(async () => {
+    if (refreshing.current) {
+      refreshQueued.current = true
+      return
+    }
+    refreshing.current = true
+    const loopEpoch = epoch.current
+    try {
+      do {
+        refreshQueued.current = false
+        await refreshOnce()
+      } while (refreshQueued.current && epoch.current === loopEpoch)
+    } finally {
+      refreshQueued.current = false
+      refreshing.current = false
+    }
+  }, [refreshOnce])
 
   const applySnapshot = useCallback((snapshot: Snapshot) => {
     setSession((current) => (current.status === 'ready' ? { ...current, snapshot } : current))

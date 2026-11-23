@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Snapshot } from '../../src/shared/types'
 import { App } from '../../src/web/App'
@@ -105,15 +105,40 @@ describe('App: sessão', () => {
   it('volta a atualizar quando a janela recupera o foco e deteta sessão perdida', async () => {
     await saveLocalSnapshot(withStore)
     let loggedIn = true
-    mockFetch(() => (loggedIn ? json(withStore) : json({ error: 'x' }, 401)))
+    const fresh: Snapshot = { ...withStore, stores: [...withStore.stores, { id: 's2', name: 'Continente' }] }
+    mockFetch(() => (loggedIn ? json(fresh) : json({ error: 'x' }, 401)))
 
     render(<App />)
     await screen.findByRole('button', { name: 'Lista' })
+    await screen.findByRole('option', { name: 'Continente' })
 
     loggedIn = false
     fireEvent(window, new Event('focus'))
 
     expect(await screen.findByRole('link', { name: 'Entrar com Google' })).toBeTruthy()
+  })
+
+  it('um foco durante um refresh em curso agenda exatamente mais um refresh', async () => {
+    await saveLocalSnapshot(withStore)
+    let releaseFirst: (response: Response) => void = () => {}
+    let calls = 0
+    const fetchMock = mockFetch(() => {
+      calls += 1
+      if (calls === 1) return new Promise<Response>((resolve) => (releaseFirst = resolve))
+      return json({ error: 'x' }, 401)
+    })
+
+    render(<App />)
+    await screen.findByRole('button', { name: 'Lista' })
+    await waitFor(() => expect(callsTo(fetchMock, 'GET', '/api/snapshot')).toHaveLength(1))
+    await act(async () => {})
+
+    fireEvent(window, new Event('focus'))
+    fireEvent(window, new Event('focus'))
+    releaseFirst(json(withStore))
+
+    expect(await screen.findByRole('link', { name: 'Entrar com Google' })).toBeTruthy()
+    expect(callsTo(fetchMock, 'GET', '/api/snapshot')).toHaveLength(2)
   })
 
   it('repõe a loja atual quando já não existe', async () => {
