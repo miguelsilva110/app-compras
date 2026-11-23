@@ -1,0 +1,142 @@
+import { decodeIdToken, generateCodeVerifier, generateState, Google } from 'arctic'
+import { and, eq, gt } from 'drizzle-orm'
+import { drizzle } from 'drizzle-orm/d1'
+import { Hono } from 'hono'
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
+import type { MiddlewareHandler } from 'hono'
+import { sessions, users } from './db/schema'
+import type { Env } from './env'
+
+export type GoogleProfile = { email: string; name: string; emailVerified: boolean }
+
+export type ExchangeGoogleCode = (env: Env, code: string, codeVerifier: string) => Promise<GoogleProfile>
+
+export type SessionUser = { id: string; email: string; name: string }
+
+export type AppBindings = { Bindings: Env; Variables: { user: SessionUser } }
+
+const SESSION_COOKIE = 'session'
+const STATE_COOKIE = 'oauth_state'
+const VERIFIER_COOKIE = 'oauth_verifier'
+const SESSION_SECONDS = 30 * 24 * 60 * 60
+const OAUTH_COOKIE_SECONDS = 10 * 60
+
+const cookieOptions = { httpOnly: true, secure: true, sameSite: 'Lax', path: '/' } as const
+
+const redirectUri = (env: Env) => `${env.APP_URL}/auth/google/callback`
+
+export const exchangeGoogleCode: ExchangeGoogleCode = async (env, code, codeVerifier) => {
+  const google = new Google(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET, redirectUri(env))
+  const tokens = await google.validateAuthorizationCode(code, codeVerifier)
+  const claims = decodeIdToken(tokens.idToken()) as { email?: string; name?: string; email_verified?: boolean }
+  if (!claims.email) throw new Error('O token da Google não traz email')
+  return { email: claims.email, name: claims.name ?? claims.email, emailVerified: claims.email_verified === true }
+}
+
+export function isEmailAllowed(allowedEmails: string, email: string): boolean {
+  const normalized = email.trim().toLowerCase()
+  return allowedEmails
+    .split(',')
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(normalized)
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+async function hashSessionToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
+  return toBase64Url(new Uint8Array(digest))
+}
+
+export const requireUser: MiddlewareHandler<AppBindings> = async (c, next) => {
+  const token = getCookie(c, SESSION_COOKIE)
+  if (token) {
+    const db = drizzle(c.env.DB)
+    const [row] = await db
+      .select({ id: users.id, email: users.email, name: users.name })
+      .from(sessions)
+      .innerJoin(users, eq(users.id, sessions.userId))
+      .where(and(eq(sessions.id, await hashSessionToken(token)), gt(sessions.expiresAt, Date.now())))
+    if (row) {
+      c.set('user', row)
+      return next()
+    }
+  }
+  return c.json({ error: 'Sessão inválida ou expirada' }, 401)
+}
+
+export function authRoutes(deps: { exchangeGoogleCode: ExchangeGoogleCode }) {
+  const routes = new Hono<AppBindings>()
+
+  routes.get('/auth/google', (c) => {
+    const google = new Google(c.env.GOOGLE_CLIENT_ID, c.env.GOOGLE_CLIENT_SECRET, redirectUri(c.env))
+    const state = generateState()
+    const codeVerifier = generateCodeVerifier()
+    const url = google.createAuthorizationURL(state, codeVerifier, ['openid', 'email', 'profile'])
+    setCookie(c, STATE_COOKIE, state, { ...cookieOptions, maxAge: OAUTH_COOKIE_SECONDS })
+    setCookie(c, VERIFIER_COOKIE, codeVerifier, { ...cookieOptions, maxAge: OAUTH_COOKIE_SECONDS })
+    return c.redirect(url.toString())
+  })
+
+  routes.get('/auth/google/callback', async (c) => {
+    const state = c.req.query('state')
+    const code = c.req.query('code')
+    const storedState = getCookie(c, STATE_COOKIE)
+    const codeVerifier = getCookie(c, VERIFIER_COOKIE)
+    deleteCookie(c, STATE_COOKIE, cookieOptions)
+    deleteCookie(c, VERIFIER_COOKIE, cookieOptions)
+
+    if (!state || !code || !storedState || !codeVerifier || state !== storedState) {
+      return c.json({ error: 'Pedido de início de sessão inválido' }, 400)
+    }
+
+    let profile: GoogleProfile
+    try {
+      profile = await deps.exchangeGoogleCode(c.env, code, codeVerifier)
+    } catch {
+      return c.json({ error: 'Não foi possível iniciar sessão com a Google' }, 400)
+    }
+
+    if (!profile.emailVerified) {
+      return c.json({ error: 'O email da conta Google não está verificado' }, 403)
+    }
+    if (!isEmailAllowed(c.env.ALLOWED_EMAILS, profile.email)) {
+      return c.json({ error: 'Este email não tem acesso à aplicação' }, 403)
+    }
+
+    const db = drizzle(c.env.DB)
+    const email = profile.email.trim().toLowerCase()
+    const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email))
+    const userId = existing?.id ?? crypto.randomUUID()
+    if (existing) {
+      await db.update(users).set({ name: profile.name }).where(eq(users.id, userId))
+    } else {
+      await db.insert(users).values({ id: userId, email, name: profile.name })
+    }
+
+    const token = toBase64Url(crypto.getRandomValues(new Uint8Array(32)))
+    await db.insert(sessions).values({
+      id: await hashSessionToken(token),
+      userId,
+      expiresAt: Date.now() + SESSION_SECONDS * 1000,
+    })
+    setCookie(c, SESSION_COOKIE, token, { ...cookieOptions, maxAge: SESSION_SECONDS })
+    return c.redirect('/')
+  })
+
+  routes.post('/auth/logout', async (c) => {
+    const token = getCookie(c, SESSION_COOKIE)
+    if (token) {
+      await drizzle(c.env.DB).delete(sessions).where(eq(sessions.id, await hashSessionToken(token)))
+    }
+    deleteCookie(c, SESSION_COOKIE, cookieOptions)
+    return c.json({ ok: true })
+  })
+
+  return routes
+}

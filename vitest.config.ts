@@ -13,7 +13,19 @@ export default defineConfig({
         },
       }),
       defineProject({
-        plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' } })],
+        plugins: [
+          cloudflareTest({
+            wrangler: { configPath: './wrangler.jsonc' },
+            miniflare: {
+              bindings: {
+                GOOGLE_CLIENT_ID: 'test-client-id',
+                GOOGLE_CLIENT_SECRET: 'test-client-secret',
+                ALLOWED_EMAILS: 'ana@example.com, Maria@Example.com ,,',
+                APP_URL: 'http://localhost:8787',
+              },
+            },
+          }),
+        ],
         test: {
           name: 'worker',
           include: ['tests/worker/**/*.test.ts'],

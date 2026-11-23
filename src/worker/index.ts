@@ -1,12 +1,20 @@
 import { Hono } from 'hono'
-import type { Env } from './env'
+import { authRoutes, exchangeGoogleCode, requireUser } from './auth'
+import type { AppBindings, ExchangeGoogleCode } from './auth'
 
-export function createApp() {
-  const app = new Hono<{ Bindings: Env }>()
+export type AppDeps = { exchangeGoogleCode?: ExchangeGoogleCode }
+
+export function createApp(deps: AppDeps = {}) {
+  const app = new Hono<AppBindings>()
+
+  app.route('/', authRoutes({ exchangeGoogleCode: deps.exchangeGoogleCode ?? exchangeGoogleCode }))
 
   app.get('/api/health', (c) => c.json({ ok: true }))
 
-  app.all('*', (c) => c.env.ASSETS.fetch(c.req.raw))
+  app.use('/api/*', requireUser)
+  app.get('/api/me', (c) => c.json(c.get('user')))
+
+  app.notFound((c) => c.json({ error: 'Não encontrado' }, 404))
 
   return app
 }
