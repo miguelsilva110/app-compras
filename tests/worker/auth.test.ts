@@ -241,6 +241,25 @@ describe('sessões', () => {
     expect(await db.select().from(users).where(eq(users.email, 'ana@example.com'))).toHaveLength(1)
   })
 
+  it('email removido de ALLOWED_EMAILS perde o acesso e a sessão é apagada', async () => {
+    const { session } = await loginOk({ email: 'ana@example.com', name: 'Ana', emailVerified: true })
+    expect((await request('/api/me', withSession(session))).status).toBe(200)
+
+    const revoked = { ...env, ALLOWED_EMAILS: 'maria@example.com' }
+    const res = await app.request('http://example.com/api/me', withSession(session), revoked)
+    expect(res.status).toBe(401)
+    expect(await res.json()).toEqual({ error: 'Sessão inválida ou expirada' })
+    expect(await db.select().from(sessions)).toHaveLength(0)
+    expect((await request('/api/me', withSession(session))).status).toBe(401)
+  })
+
+  it('ALLOWED_EMAILS em falta nega o acesso sem lançar erro', async () => {
+    const { session } = await loginOk({ email: 'ana@example.com', name: 'Ana', emailVerified: true })
+    const missing = { ...env, ALLOWED_EMAILS: undefined }
+    const res = await app.request('http://example.com/api/me', withSession(session), missing)
+    expect(res.status).toBe(401)
+  })
+
   it('logout sem sessão não falha', async () => {
     expect((await request('/auth/logout', { method: 'POST' })).status).toBe(200)
   })

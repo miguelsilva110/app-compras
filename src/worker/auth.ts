@@ -33,9 +33,9 @@ export const exchangeGoogleCode: ExchangeGoogleCode = async (env, code, codeVeri
   return { email: claims.email, name: claims.name ?? claims.email, emailVerified: claims.email_verified === true }
 }
 
-export function isEmailAllowed(allowedEmails: string, email: string): boolean {
+export function isEmailAllowed(allowedEmails: string | undefined, email: string): boolean {
   const normalized = email.trim().toLowerCase()
-  return allowedEmails
+  return (allowedEmails ?? '')
     .split(',')
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean)
@@ -57,15 +57,17 @@ export const requireUser: MiddlewareHandler<AppBindings> = async (c, next) => {
   const token = getCookie(c, SESSION_COOKIE)
   if (token) {
     const db = drizzle(c.env.DB)
+    const tokenHash = await hashSessionToken(token)
     const [row] = await db
       .select({ id: users.id, email: users.email, name: users.name })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
-      .where(and(eq(sessions.id, await hashSessionToken(token)), gt(sessions.expiresAt, Date.now())))
-    if (row) {
+      .where(and(eq(sessions.id, tokenHash), gt(sessions.expiresAt, Date.now())))
+    if (row && isEmailAllowed(c.env.ALLOWED_EMAILS, row.email)) {
       c.set('user', row)
       return next()
     }
+    if (row) await db.delete(sessions).where(eq(sessions.id, tokenHash))
   }
   return c.json({ error: 'Sessão inválida ou expirada' }, 401)
 }
