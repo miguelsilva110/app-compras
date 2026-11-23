@@ -223,6 +223,38 @@ describe('ListScreen: itens', () => {
     expect(groupRows('Pingo Doce (aqui)')[0]).toContain('Massa')
   })
 
+  it('o foco fica na caixa do item marcado depois de ele mudar de posição', async () => {
+    server.listItems = [
+      { id: 'i1', productId: 'p1', qty: 2, bought: false },
+      { id: 'i4', productId: 'p5', qty: 1, bought: false },
+    ]
+    mockFetch()
+    renderList()
+
+    checkbox('Arroz').focus()
+    fireEvent.click(checkbox('Arroz'))
+
+    await waitFor(() => expect(checkbox('Arroz').checked).toBe(true))
+    expect(groupRows('Pingo Doce (aqui)')[0]).toContain('Massa')
+    expect(document.activeElement).toBe(checkbox('Arroz'))
+  })
+
+  it('o foco também fica na caixa do item desmarcado quando ele volta para cima', async () => {
+    server.listItems = [
+      { id: 'i4', productId: 'p5', qty: 1, bought: true },
+      { id: 'i1', productId: 'p1', qty: 2, bought: false },
+    ]
+    mockFetch()
+    renderList()
+
+    checkbox('Massa').focus()
+    fireEvent.click(checkbox('Massa'))
+
+    await waitFor(() => expect(checkbox('Massa').checked).toBe(false))
+    expect(groupRows('Pingo Doce (aqui)')[0]).toContain('Massa')
+    expect(document.activeElement).toBe(checkbox('Massa'))
+  })
+
   it('desmarcar um comprado grava bought false', async () => {
     const fetchMock = mockFetch()
     renderList()
