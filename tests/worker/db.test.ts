@@ -85,12 +85,17 @@ describe('índice único de ofertas', () => {
   })
 
   it('permite a mesma chave para utilizadores diferentes', async () => {
-    await seedUserData('ua')
-    await seedUserData('ub')
-    await db.insert(offers).values(offerRow({ id: 'o-ua', userId: 'ua', productId: 'p-ua', storeId: 's-ua' }))
-    await db.insert(offers).values(offerRow({ id: 'o-ub', userId: 'ub', productId: 'p-ub', storeId: 's-ub' }))
-    const rows = await db.select().from(offers)
-    expect(rows.map((r) => r.id)).toEqual(expect.arrayContaining(['o-ua', 'o-ub']))
+    await db.insert(users).values([
+      { id: 'ua', email: 'ua@example.com', name: 'ua' },
+      { id: 'ub', email: 'ub@example.com', name: 'ub' },
+    ])
+    await db.insert(stores).values({ id: 's-shared', userId: 'ua', name: 'Continente' })
+    await db.insert(products).values({ id: 'p-shared', userId: 'ua', name: 'Arroz', kind: 'weight' })
+    const sameKey = { productId: 'p-shared', storeId: 's-shared', brand: 'Pingo Doce', packQtyBase: 1 }
+    await db.insert(offers).values(offerRow({ ...sameKey, id: 'o-ua', userId: 'ua' }))
+    await db.insert(offers).values(offerRow({ ...sameKey, id: 'o-ub', userId: 'ub' }))
+    const rows = await db.select().from(offers).where(eq(offers.productId, 'p-shared'))
+    expect(rows.map((r) => r.id).sort()).toEqual(['o-ua', 'o-ub'])
   })
 })
 
