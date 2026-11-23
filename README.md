@@ -18,7 +18,7 @@ Stack: Cloudflare Workers (API em Hono) + D1 (SQLite) + ficheiros estáticos no 
    cp .dev.vars.example .dev.vars
    ```
 
-   Variáveis: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAILS` (emails separados por vírgula) e `APP_URL` (`http://localhost:8787` em local). Para o início de sessão funcionar em local é preciso um cliente OAuth da Google com o URI de redirecionamento `http://localhost:8787/auth/google/callback` (ver passo 6 do deploy).
+   Variáveis: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAILS` (emails separados por vírgula) e `APP_URL` (`http://localhost:8787` em local). Para o início de sessão funcionar em local é preciso um cliente OAuth da Google com o URI de redirecionamento `http://localhost:8787/auth/google/callback` (ver passo 6 do deploy). O início de sessão em `http://localhost` ainda não foi verificado de ponta a ponta (os cookies do fluxo OAuth têm a opção `Secure`); o arranque local, `/api/health`, `/api/me` e o redirecionamento de `/auth/google` foram verificados.
 
 3. Aplicar a migração à base de dados local:
 
@@ -64,13 +64,15 @@ Limites do plano Workers Free relevantes para uma aplicação com um utilizador:
 | D1: bases de dados | 10 por conta |
 | D1: consultas por pedido ao Worker | 50 |
 
-Conclusão: o plano grátis cobre este uso. Os pedidos à interface (HTML, JavaScript, ícones) são ficheiros estáticos e não contam para os 100 000 pedidos diários; só contam os pedidos a `/api/*` e `/auth/*`. Ao passar um limite diário, as operações desse tipo falham até às 00:00 UTC; os limites podem ser retirados passando ao plano pago.
+Conclusão: o plano grátis cobre este uso. Os pedidos à interface (HTML, JavaScript, ícones) são ficheiros estáticos e não contam para os 100 000 pedidos diários; só contam os pedidos a `/api/*` e `/auth/*`. Se os pedidos ao Worker passarem os 100 000 diários, o Worker devolve o erro 1027 até às 00:00 UTC. No D1, se a conta atingir o limite diário de linhas lidas ou escritas, as consultas deixam de correr e a API do D1 devolve erros a indicar que o limite diário foi excedido; os limites diários do D1 reiniciam às 00:00 UTC.
 
 Estas páginas foram obtidas com sucesso. Os valores podem mudar, por isso confirme-os nas páginas acima antes de depender deles.
 
-## Deploy (para o Miguel)
+## Deploy (para o dono da app)
 
 Nada disto está feito: o `database_id` em `wrangler.jsonc` é um valor de substituição e não há credenciais Google nem Worker publicado.
+
+Antes de começar, instalar as dependências com `npm install` (se ainda não o fez).
 
 1. Iniciar sessão na Cloudflare e criar a base de dados D1:
 
@@ -79,7 +81,9 @@ Nada disto está feito: o `database_id` em `wrangler.jsonc` é um valor de subst
    npx wrangler d1 create app-compras
    ```
 
-2. Copiar o `database_id` devolvido para `d1_databases[0].database_id` em `wrangler.jsonc`.
+   O `wrangler` pode perguntar se quer escrever a ligação (binding) da base de dados no ficheiro de configuração. Responda que não: a ligação `DB` já existe em `wrangler.jsonc`.
+
+2. Copiar o `database_id` devolvido para `d1_databases[0].database_id` em `wrangler.jsonc`, substituindo o valor de substituição (`00000000-0000-0000-0000-000000000000`).
 
 3. Aplicar as migrações na base remota:
 
@@ -93,16 +97,16 @@ Nada disto está feito: o `database_id` em `wrangler.jsonc` é um valor de subst
    npm run deploy
    ```
 
-   O `wrangler` mostra o URL, do tipo `https://app-compras.<subdomínio>.workers.dev`.
+   O `npm run deploy` compila a interface (`npm run build`) antes de chamar `wrangler deploy`. O `wrangler` mostra o URL, do tipo `https://app-compras.<subdomínio>.workers.dev`.
 
-5. Em `wrangler.jsonc`, substituir o valor de `vars.APP_URL` (`http://localhost:8787`, marcado como valor de substituição) pelo URL do Worker, sem barra final.
+5. Em `wrangler.jsonc`, substituir o valor de `vars.APP_URL` (`http://localhost:8787`, marcado como valor de substituição) pelo URL do Worker, sem barra final. O `APP_URL` e o URI de redirecionamento registado na Google (passo 6) têm de coincidir exatamente, incluindo `https://` e sem barra final; se diferirem, o início de sessão falha.
 
 6. Criar as credenciais OAuth na Google Cloud (https://console.cloud.google.com/):
    1. Criar ou escolher um projeto.
-   2. Em "APIs e serviços", configurar o ecrã de consentimento OAuth (tipo "Externo", com o seu email como utilizador de teste, ou "Interno" se usar Google Workspace).
+   2. Em "APIs e serviços", configurar o ecrã de consentimento OAuth (tipo "Externo", com o seu email como utilizador de teste, ou "Interno" se usar Google Workspace). Com o tipo "Externo" em modo de teste, só os utilizadores de teste listados conseguem iniciar sessão; a Google bloqueia as restantes contas antes de a aplicação ser chamada. Para a verificação "email fora da lista é recusado", adicione uma segunda conta Gmail como utilizador de teste aqui, mas **não** a inclua em `ALLOWED_EMAILS`.
    3. Em "Credenciais", criar um "ID de cliente OAuth" do tipo "Aplicação Web".
    4. Em "URIs de redirecionamento autorizados", adicionar:
-      - `${APP_URL}/auth/google/callback`, por exemplo `https://app-compras.<subdomínio>.workers.dev/auth/google/callback`
+      - `${APP_URL}/auth/google/callback`, por exemplo `https://app-compras.<subdomínio>.workers.dev/auth/google/callback` (tem de coincidir exatamente com o `APP_URL` do Worker)
       - `http://localhost:8787/auth/google/callback` (desenvolvimento local)
    5. Guardar o ID de cliente e o segredo de cliente. Não os coloque no repositório.
 
@@ -127,7 +131,7 @@ Nada disto está feito: o `database_id` em `wrangler.jsonc` é um valor de subst
 Abrir o URL do Worker no telemóvel e confirmar, por ordem:
 
 - [ ] Entrar com Google.
-- [ ] Um email fora da lista é recusado.
+- [ ] Um email fora da lista é recusado (usar uma segunda conta que seja utilizador de teste na Google mas não esteja em `ALLOWED_EMAILS`; ver passo 6.2).
 - [ ] Instalar no ecrã inicial e abrir como aplicação.
 - [ ] Criar uma loja, um produto e três ofertas em lojas diferentes.
 - [ ] "Qualquer marca" e "Mesma marca" dão as ordens corretas.
