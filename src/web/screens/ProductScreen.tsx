@@ -11,10 +11,12 @@ const KIND_OPTIONS: { kind: UnitKind; label: string }[] = [
   { kind: 'count', label: 'Unidades' },
 ]
 
-export function ProductScreen() {
+type Props = { initialProductId?: string | null }
+
+export function ProductScreen({ initialProductId = null }: Props) {
   const { snapshot, mutate } = useAppData()
   const { busy, error, run, clearError } = useWrite()
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(initialProductId)
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
   const [kind, setKind] = useState<UnitKind>('weight')

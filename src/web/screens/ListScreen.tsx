@@ -1,8 +1,111 @@
-export function ListScreen() {
+import { groupList } from '../../shared/compare'
+import type { Product } from '../../shared/types'
+import { formatEuro } from '../../shared/units'
+import { useAppData } from '../appData'
+import { AddToList } from '../components/AddToList'
+import { ListItemRow, type ListEntry } from '../components/ListItemRow'
+import { useWrite } from '../useWrite'
+
+type Props = { onOpenProduct: (productId: string) => void }
+
+function estimatedTotalCents(entries: ListEntry[]): number | null {
+  const pending = entries.filter(({ item }) => !item.bought)
+  if (pending.length === 0) return null
+  let total = 0
+  for (const { item, offer } of pending) {
+    if (!offer || offer.priceMode !== 'pack') return null
+    total += offer.priceCents * item.qty
+  }
+  return total
+}
+
+export function ListScreen({ onOpenProduct }: Props) {
+  const { snapshot, currentStoreId, setCurrentStoreId, mutate } = useAppData()
+  const { busy, error, run } = useWrite()
+
+  const groups = groupList(snapshot, currentStoreId).map((group) => ({
+    ...group,
+    items: [...group.items].sort((a, b) => Number(a.item.bought) - Number(b.item.bought)),
+  }))
+  const entries = groups.flatMap((group) => group.items)
+  const anyBought = entries.some(({ item }) => item.bought)
+  const total = estimatedTotalCents(entries)
+  const listedIds = new Set(snapshot.listItems.map((item) => item.productId))
+
+  const write = (action: () => Promise<unknown>) => {
+    if (busy) return Promise.resolve(false)
+    return run(async () => {
+      await action()
+    })
+  }
+
+  const addProduct = (product: Product) => write(() => mutate('POST', '/api/list', { productId: product.id, qty: 1 }))
+
   return (
-    <section className="screen">
+    <section className="screen list-screen" aria-busy={busy}>
       <h1>Lista</h1>
-      <p className="empty">A sua lista de compras aparece aqui.</p>
+
+      <div className="field store-select">
+        <label htmlFor="current-store">Estou em:</label>
+        <select id="current-store" value={currentStoreId ?? ''} onChange={(event) => setCurrentStoreId(event.target.value || null)}>
+          <option value="">Nenhuma</option>
+          {snapshot.stores.map((store) => (
+            <option key={store.id} value={store.id}>
+              {store.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {groups.length === 0 ? (
+        <div className="empty-state">
+          <p>
+            <strong>A lista está vazia</strong>
+          </p>
+          <p className="muted">Pesquise um produto abaixo para o adicionar.</p>
+        </div>
+      ) : (
+        groups.map((group) => {
+          const headingId = `group-${group.storeId ?? 'none'}`
+          return (
+            <section key={headingId} className="list-group" aria-labelledby={headingId}>
+              <h2 id={headingId}>{group.storeId !== null && group.storeId === currentStoreId ? `${group.storeName} (aqui)` : group.storeName}</h2>
+              <ul className="rows list-items">
+                {group.items.map((entry) => (
+                  <ListItemRow
+                    key={entry.item.id}
+                    entry={entry}
+                    onToggle={() => void write(() => mutate('PATCH', `/api/list/${entry.item.id}`, { bought: !entry.item.bought }))}
+                    onQty={(qty) => void write(() => mutate('PATCH', `/api/list/${entry.item.id}`, { qty }))}
+                    onRemove={() => void write(() => mutate('DELETE', `/api/list/${entry.item.id}`))}
+                    onChooseOffer={() => onOpenProduct(entry.product.id)}
+                  />
+                ))}
+              </ul>
+            </section>
+          )
+        })
+      )}
+
+      {anyBought && (
+        <button type="button" className="button clear-bought" onClick={() => void write(() => mutate('DELETE', '/api/list/bought'))}>
+          Limpar comprados
+        </button>
+      )}
+
+      <AddToList products={snapshot.products} listedIds={listedIds} onAdd={addProduct} />
+
+      {total !== null && (
+        <footer className="list-footer">
+          <p>{`Total estimado: ${formatEuro(total)}`}</p>
+        </footer>
+      )}
     </section>
   )
 }

@@ -576,3 +576,135 @@ input[type='search'] {
   -webkit-appearance: none;
   appearance: none;
 }
+
+.store-select {
+  margin-bottom: 1rem;
+}
+
+.list-group h2 {
+  margin-top: 1.25rem;
+}
+
+.list-items {
+  margin-bottom: 0.5rem;
+}
+
+.list-item {
+  padding: 0.25rem 0 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.list-item-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+.list-item-main input {
+  flex: none;
+  width: 1.75rem;
+  min-height: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+.list-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.list-item-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.list-item-offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  color: var(--muted);
+}
+
+.list-item.bought .list-item-name,
+.list-item.bought .list-item-offer {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.list-item.bought .list-item-name {
+  font-weight: 400;
+}
+
+.list-item-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 0.25rem 2.5rem;
+}
+
+.list-item-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-left: 2.5rem;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.stepper .button {
+  font-size: 1.25rem;
+}
+
+.qty-value {
+  min-width: 2rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.clear-bought {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.add-to-list {
+  margin-top: 1rem;
+}
+
+.product-listed {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.list-footer {
+  position: sticky;
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  margin: 1rem -0.5rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.list-footer p {
+  margin: 0;
+}

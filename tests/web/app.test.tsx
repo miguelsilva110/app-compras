@@ -336,3 +336,33 @@ describe('App: definições', () => {
     expect(await loadLocalSnapshot()).not.toBeNull()
   })
 })
+
+describe('App: lista', () => {
+  const withListItem: Snapshot = {
+    ...emptySnapshot,
+    products: [{ id: 'p3', name: 'Ovos', kind: 'count' }],
+    listItems: [{ id: 'i3', productId: 'p3', qty: 1, bought: false }],
+  }
+
+  it('"Escolher oferta" abre o detalhe do produto no separador Produtos', async () => {
+    mockFetch(() => json(withListItem))
+
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: /^Escolher oferta/ }))
+
+    expect(await screen.findByRole('heading', { name: 'Ovos' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Produtos' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('voltar ao separador Produtos mostra a pesquisa e não o produto aberto antes', async () => {
+    mockFetch(() => json(withListItem))
+
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: /^Escolher oferta/ }))
+    await screen.findByRole('heading', { name: 'Ovos' })
+    fireEvent.click(screen.getByRole('button', { name: 'Lista' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Produtos' }))
+
+    expect(screen.getByLabelText('Pesquisar produto')).toBeTruthy()
+  })
+})

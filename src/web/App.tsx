@@ -12,6 +12,16 @@ import './styles.css'
 export function App() {
   const { session, reload, applySnapshot, endSession } = useSession()
   const [tab, setTab] = useState<TabId>('list')
+  const [openProductId, setOpenProductId] = useState<string | null>(null)
+
+  const selectTab = (next: TabId) => {
+    setOpenProductId(null)
+    setTab(next)
+  }
+  const openProduct = (productId: string) => {
+    setOpenProductId(productId)
+    setTab('products')
+  }
 
   if (session.status === 'loading') {
     return (
@@ -49,12 +59,12 @@ export function App() {
           </p>
         )}
         <div className="content">
-          {tab === 'list' && <ListScreen />}
+          {tab === 'list' && <ListScreen onOpenProduct={openProduct} />}
           {tab === 'compare' && <CompareScreen />}
-          {tab === 'products' && <ProductScreen />}
+          {tab === 'products' && <ProductScreen initialProductId={openProductId} />}
           {tab === 'settings' && <SettingsScreen onSignedOut={endSession} />}
         </div>
-        <TabBar active={tab} onSelect={setTab} />
+        <TabBar active={tab} onSelect={selectTab} />
       </div>
     </AppDataProvider>
   )
