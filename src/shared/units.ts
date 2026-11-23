@@ -26,6 +26,10 @@ export function isUnitCompatible(productKind: UnitKind, unit: Unit): boolean {
   return UNIT_KINDS[unit] === productKind
 }
 
+export function toBaseQty(qty: number, unit: Unit): number {
+  return qty / UNITS_PER_BASE[unit]
+}
+
 export function pricePerBase(priceCents: number, qty: number, unit: Unit): number {
   if (!Number.isFinite(qty) || qty <= 0) {
     throw new Error('Quantity must be a positive number')

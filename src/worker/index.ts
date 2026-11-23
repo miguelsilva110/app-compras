@@ -1,6 +1,14 @@
 import { Hono } from 'hono'
+import { HTTPException } from 'hono/http-exception'
 import { authRoutes, exchangeGoogleCode, requireUser } from './auth'
 import type { AppBindings, ExchangeGoogleCode } from './auth'
+import { choicesRoutes } from './routes/choices'
+import { requireJsonBody } from './routes/http'
+import { listRoutes } from './routes/list'
+import { offersRoutes } from './routes/offers'
+import { productsRoutes } from './routes/products'
+import { snapshotRoutes } from './routes/snapshot'
+import { storesRoutes } from './routes/stores'
 
 export type AppDeps = { exchangeGoogleCode?: ExchangeGoogleCode }
 
@@ -12,9 +20,23 @@ export function createApp(deps: AppDeps = {}) {
   app.get('/api/health', (c) => c.json({ ok: true }))
 
   app.use('/api/*', requireUser)
+  app.use('/api/*', requireJsonBody)
   app.get('/api/me', (c) => c.json(c.get('user')))
 
+  app.route('/api/snapshot', snapshotRoutes())
+  app.route('/api/stores', storesRoutes())
+  app.route('/api/products', productsRoutes())
+  app.route('/api/offers', offersRoutes())
+  app.route('/api/choices', choicesRoutes())
+  app.route('/api/list', listRoutes())
+
   app.notFound((c) => c.json({ error: 'Não encontrado' }, 404))
+
+  app.onError((err, c) => {
+    if (err instanceof HTTPException) return err.getResponse()
+    console.error(err)
+    return c.json({ error: 'Erro interno' }, 500)
+  })
 
   return app
 }

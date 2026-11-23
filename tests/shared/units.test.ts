@@ -5,6 +5,7 @@ import {
   normalizeBrand,
   parsePriceInput,
   pricePerBase,
+  toBaseQty,
   unitKind,
 } from '../../src/shared/units'
 
@@ -97,5 +98,20 @@ describe('formatEuro', () => {
 describe('normalizeBrand', () => {
   it('trims and lowercases', () => {
     expect(normalizeBrand('  MiMosa ')).toBe('mimosa')
+  })
+})
+
+describe('toBaseQty', () => {
+  it('converts a pack quantity to kg, l or un', () => {
+    expect(toBaseQty(500, 'g')).toBe(0.5)
+    expect(toBaseQty(1.5, 'kg')).toBe(1.5)
+    expect(toBaseQty(330, 'ml')).toBe(0.33)
+    expect(toBaseQty(2, 'l')).toBe(2)
+    expect(toBaseQty(6, 'un')).toBe(6)
+  })
+
+  it('gives the same value for equivalent quantities', () => {
+    expect(toBaseQty(1000, 'ml')).toBe(toBaseQty(1, 'l'))
+    expect(toBaseQty(100, 'g')).toBe(toBaseQty(0.1, 'kg'))
   })
 })
