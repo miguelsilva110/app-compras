@@ -203,6 +203,31 @@ describe('produtos', () => {
     expect((await snapshot(a)).products[0]?.kind).toBe('weight')
   })
 
+  it('não deixa mudar o tipo se a única oferta for por kg (sem embalagem)', async () => {
+    const store = await newStore(a)
+    const product = await newProduct(a, 'Maçã', 'weight')
+    await created<{ offer: Offer; created: boolean }>(
+      a.post('/api/offers', { productId: product.id, storeId: store.id, brand: 'Granel', priceMode: 'per_base', price: '2,49' }),
+    )
+    const message = await errorOf(await a.patch(`/api/products/${product.id}`, { kind: 'count' }), 400)
+    expect(message).toBe('Não é possível mudar o tipo de um produto que já tem ofertas.')
+    expect((await snapshot(a)).products[0]?.kind).toBe('weight')
+  })
+
+  it('muda o tipo de um produto sem ofertas', async () => {
+    const product = await newProduct(a, 'Arroz', 'weight')
+    const updated = await created<Product>(a.patch(`/api/products/${product.id}`, { kind: 'count' }), 200)
+    expect(updated).toEqual({ id: product.id, name: 'Arroz', kind: 'count' })
+  })
+
+  it('renomear um produto com ofertas (mesmo tipo) continua a funcionar', async () => {
+    const store = await newStore(a)
+    const product = await newProduct(a, 'Arroz', 'weight')
+    await newOffer(a, product.id, store.id)
+    const renamed = await created<Product>(a.patch(`/api/products/${product.id}`, { name: 'Arroz agulha', kind: 'weight' }), 200)
+    expect(renamed).toEqual({ id: product.id, name: 'Arroz agulha', kind: 'weight' })
+  })
+
   it('utilizador B recebe 404 ao alterar ou apagar produto do A', async () => {
     const product = await newProduct(a)
     await errorOf(await b.patch(`/api/products/${product.id}`, { name: 'Roubado' }), 404)

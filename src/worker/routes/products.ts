@@ -2,7 +2,6 @@ import { and, eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { productInput } from '../../shared/schemas'
 import type { Product } from '../../shared/types'
-import { isUnitCompatible } from '../../shared/units'
 import type { AppBindings } from '../auth'
 import { offers, products } from '../db/schema'
 import { fail, getDb, NOT_FOUND, OK, parseInput, readJson, requireOwned } from './http'
@@ -28,14 +27,12 @@ export function productsRoutes() {
     const current = await requireOwned(db, products, userId, c.req.param('id'), NOT_FOUND)
 
     if (patch.kind !== undefined && patch.kind !== current.kind) {
-      const packs = await db
-        .select({ packUnit: offers.packUnit })
+      const [existing] = await db
+        .select({ id: offers.id })
         .from(offers)
         .where(and(eq(offers.productId, current.id), eq(offers.userId, userId)))
-      const kind = patch.kind
-      if (packs.some((o) => o.packUnit !== null && !isUnitCompatible(kind, o.packUnit))) {
-        fail(400, 'Há ofertas com unidades incompatíveis com o novo tipo.')
-      }
+        .limit(1)
+      if (existing) fail(400, 'Não é possível mudar o tipo de um produto que já tem ofertas.')
     }
 
     const [row] = await db
