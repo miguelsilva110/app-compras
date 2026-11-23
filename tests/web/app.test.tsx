@@ -291,6 +291,33 @@ describe('App: definições', () => {
     expect(localStorage.getItem('app-compras.currentStoreId')).toBeNull()
   })
 
+  it('um refresh ainda em curso quando o utilizador sai não repõe os dados nem o ecrã', async () => {
+    await saveLocalSnapshot(withStore)
+    let releaseSnapshot: (response: Response) => void = () => {}
+    const heldSnapshot = new Promise<Response>((resolve) => {
+      releaseSnapshot = resolve
+    })
+    const fetchMock = mockFetch((method, path) => {
+      if (path === '/api/me') return json(me)
+      if (path === '/api/snapshot') return heldSnapshot
+      if (method === 'POST' && path === '/auth/logout') return json({ ok: true })
+      return json({ error: 'não encontrado' }, 404)
+    })
+
+    render(<App />)
+    await openSettings()
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+    expect(await screen.findByRole('link', { name: 'Entrar com Google' })).toBeTruthy()
+
+    releaseSnapshot(json(withStore))
+    await waitFor(() => expect(callsTo(fetchMock, 'GET', '/api/snapshot')).toHaveLength(1))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(screen.getByRole('link', { name: 'Entrar com Google' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Comparar' })).toBeNull()
+    expect(await loadLocalSnapshot()).toBeNull()
+  })
+
   it('sair sem ligação mantém a sessão e mostra o erro', async () => {
     await saveLocalSnapshot(withStore)
     let online = true

@@ -19,8 +19,10 @@ export type SessionControls = {
 export function useSession(): SessionControls {
   const [session, setSession] = useState<Session>({ status: 'loading' })
   const refreshing = useRef(false)
+  const epoch = useRef(0)
 
   const endSession = useCallback(async () => {
+    epoch.current += 1
     await clearLocalSnapshot()
     setSession({ status: 'login' })
   }, [])
@@ -28,13 +30,18 @@ export function useSession(): SessionControls {
   const reload = useCallback(async () => {
     if (refreshing.current) return
     refreshing.current = true
+    const startedIn = epoch.current
     try {
       const { snapshot, offline } = await refreshSnapshotStatus()
+      if (epoch.current !== startedIn) {
+        await clearLocalSnapshot()
+        return
+      }
       setSession({ status: 'ready', snapshot, offline })
     } catch (error) {
       if (error instanceof UnauthorizedError) {
         await endSession()
-      } else {
+      } else if (epoch.current === startedIn) {
         const message = error instanceof Error ? error.message : 'Ocorreu um erro. Tente novamente.'
         setSession((current) => (current.status === 'ready' ? current : { status: 'unavailable', message }))
       }
