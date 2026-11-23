@@ -48,8 +48,9 @@ export function parsePriceInput(text: string): number | null {
 }
 
 export function formatEuro(cents: number): string {
-  const euros = Math.floor(cents / 100)
-  const rest = String(Math.round(cents - euros * 100)).padStart(2, '0')
+  const whole = Math.round(cents)
+  const euros = Math.floor(whole / 100)
+  const rest = String(whole - euros * 100).padStart(2, '0')
   return `${euros},${rest} €`
 }
 

@@ -93,6 +93,12 @@ describe('formatEuro', () => {
     expect(formatEuro(5)).toBe('0,05 €')
     expect(formatEuro(200)).toBe('2,00 €')
   })
+
+  it('rounds fractional cents before splitting', () => {
+    expect(formatEuro(199.6)).toBe('2,00 €')
+    expect(formatEuro(199.4)).toBe('1,99 €')
+    expect(formatEuro(189.5)).toBe('1,90 €')
+  })
 })
 
 describe('normalizeBrand', () => {
