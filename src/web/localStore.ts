@@ -28,18 +28,22 @@ export async function clearLocalSnapshot(): Promise<void> {
   await (await db()).delete(STORE, KEY)
 }
 
-export async function refreshSnapshot(): Promise<Snapshot> {
+export async function refreshSnapshotStatus(): Promise<{ snapshot: Snapshot; offline: boolean }> {
   try {
     const snapshot = await api.get<Snapshot>('/api/snapshot')
     await saveLocalSnapshot(snapshot)
-    return snapshot
+    return { snapshot, offline: false }
   } catch (error) {
     if (error instanceof OfflineError) {
       const local = await loadLocalSnapshot()
-      if (local) return local
+      if (local) return { snapshot: local, offline: true }
     }
     throw error
   }
+}
+
+export async function refreshSnapshot(): Promise<Snapshot> {
+  return (await refreshSnapshotStatus()).snapshot
 }
 
 export async function mutate<T>(method: string, path: string, body?: unknown): Promise<T> {
