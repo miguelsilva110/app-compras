@@ -1,0 +1,53 @@
+import { openDB } from 'idb'
+import type { Snapshot } from '../shared/types'
+import { OfflineError, api } from './api'
+
+const STORE = 'snapshot'
+const KEY = 'current'
+
+type StoredSnapshot = { snapshot: Snapshot; savedAt: string }
+
+const db = () =>
+  openDB('app-compras', 1, {
+    upgrade(database) {
+      database.createObjectStore(STORE)
+    },
+  })
+
+export async function loadLocalSnapshot(): Promise<Snapshot | null> {
+  const stored = (await (await db()).get(STORE, KEY)) as StoredSnapshot | undefined
+  return stored?.snapshot ?? null
+}
+
+export async function saveLocalSnapshot(snapshot: Snapshot): Promise<void> {
+  const stored: StoredSnapshot = { snapshot, savedAt: new Date().toISOString() }
+  await (await db()).put(STORE, stored, KEY)
+}
+
+export async function clearLocalSnapshot(): Promise<void> {
+  await (await db()).delete(STORE, KEY)
+}
+
+export async function refreshSnapshot(): Promise<Snapshot> {
+  try {
+    const snapshot = await api.get<Snapshot>('/api/snapshot')
+    await saveLocalSnapshot(snapshot)
+    return snapshot
+  } catch (error) {
+    if (error instanceof OfflineError) {
+      const local = await loadLocalSnapshot()
+      if (local) return local
+    }
+    throw error
+  }
+}
+
+export async function mutate<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const result = await api.send<T>(method, path, body)
+  try {
+    await refreshSnapshot()
+  } catch (error) {
+    if (!(error instanceof OfflineError)) throw error
+  }
+  return result
+}
