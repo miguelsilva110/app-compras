@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { AppBindings } from '../auth'
 import { groupInvites, groupMembers, groups, sessions, users } from '../db/schema'
 import { isEmailAllowed } from '../auth'
-import { isGuestMember } from '../groups'
+import { acceptInvite, isGuestMember } from '../groups'
 import { fail, getDb, NOT_FOUND, OK, parseInput, readJson } from './http'
 
 const MAX_PENDING_INVITES = 10
@@ -40,7 +40,13 @@ export function groupRoutes() {
       .from(groupInvites)
       .where(eq(groupInvites.groupId, groupId))
       .orderBy(groupInvites.createdAt)
-    return c.json({ group, role: c.get('groupRole'), me: c.get('user').id, members, invites })
+    const received = await db
+      .select({ id: groupInvites.id, groupName: groups.name, ownerName: users.name, createdAt: groupInvites.createdAt })
+      .from(groupInvites)
+      .innerJoin(groups, eq(groups.id, groupInvites.groupId))
+      .innerJoin(users, eq(users.id, groupInvites.invitedBy))
+      .where(eq(groupInvites.email, c.get('user').email))
+    return c.json({ group, role: c.get('groupRole'), me: c.get('user').id, members, invites, received })
   })
 
   routes.post('/invites', async (c) => {
@@ -63,6 +69,22 @@ export function groupRoutes() {
     const invite = { id: crypto.randomUUID(), groupId, email, invitedBy: c.get('user').id, createdAt: new Date().toISOString() }
     await db.insert(groupInvites).values(invite)
     return c.json({ id: invite.id, email, createdAt: invite.createdAt }, 201)
+  })
+
+  routes.post('/invitations/:id/accept', async (c) => {
+    const user = c.get('user')
+    const ok = await acceptInvite(getDb(c), user.id, user.email, c.req.param('id'))
+    if (!ok) fail(NOT_FOUND.status, NOT_FOUND.message)
+    return c.json(OK)
+  })
+
+  routes.delete('/invitations/:id', async (c) => {
+    const [row] = await getDb(c)
+      .delete(groupInvites)
+      .where(and(eq(groupInvites.id, c.req.param('id')), eq(groupInvites.email, c.get('user').email)))
+      .returning({ id: groupInvites.id })
+    if (!row) fail(NOT_FOUND.status, NOT_FOUND.message)
+    return c.json(OK)
   })
 
   routes.delete('/invites/:id', async (c) => {

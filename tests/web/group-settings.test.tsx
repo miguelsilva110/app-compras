@@ -113,4 +113,20 @@ describe('GroupSettings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar sair' }))
     await waitFor(() => expect(out).toHaveBeenCalled())
   })
+
+  it('mostra convites recebidos e aceita', async () => {
+    info = { ...owner(), invites: [], received: [{ id: 'r1', groupName: 'Casa', ownerName: 'Rui' }] } as Info
+    const f = mockFetch()
+    renderIt()
+    fireEvent.click(await screen.findByRole('button', { name: 'Aceitar' }))
+    await waitFor(() => expect(writes(f)).toContainEqual({ method: 'POST', path: '/api/group/invitations/r1/accept', body: {} }))
+  })
+
+  it('recusa um convite recebido', async () => {
+    info = { ...owner(), invites: [], received: [{ id: 'r1', groupName: 'Casa', ownerName: 'Rui' }] } as Info
+    const f = mockFetch()
+    renderIt()
+    fireEvent.click(await screen.findByRole('button', { name: 'Recusar' }))
+    await waitFor(() => expect(writes(f)).toContainEqual({ method: 'DELETE', path: '/api/group/invitations/r1', body: undefined }))
+  })
 })
