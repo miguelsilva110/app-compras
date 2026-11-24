@@ -60,3 +60,22 @@ export type Snapshot = {
   choices: Choice[]
   listItems: ListItem[]
 }
+
+export type PurchaseItem = {
+  id: string
+  productId: string | null
+  productName: string
+  storeId: string | null
+  storeName: string | null
+  qty: number
+  unitPriceCents: number | null
+}
+
+export type PurchaseTrip = {
+  id: string
+  boughtAt: string
+  storeNames: string[]
+  totalCents: number
+  unpricedCount: number
+  items: PurchaseItem[]
+}

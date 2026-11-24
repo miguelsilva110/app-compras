@@ -63,7 +63,7 @@ describe('proteção das rotas', () => {
     expect((await anon.get('/api/snapshot')).status).toBe(401)
     expect((await anon.post('/api/stores', { name: 'X' })).status).toBe(401)
     expect((await anon.put('/api/choices/p1', { kind: 'cheapest' })).status).toBe(401)
-    expect((await anon.del('/api/list/bought')).status).toBe(401)
+    expect((await anon.post('/api/list/checkout', {})).status).toBe(401)
   })
 
   it('pedido de escrita sem Content-Type JSON devolve 415 e não grava nada', async () => {
@@ -739,25 +739,6 @@ describe('lista', () => {
     await errorOf(await b.patch(`/api/list/${item.id}`, { bought: true }), 404)
     await errorOf(await b.del(`/api/list/${item.id}`), 404)
     expect((await snapshot(a)).listItems).toEqual([item])
-  })
-
-  it('DELETE /api/list/bought remove só os comprados', async () => {
-    const rice = await newProduct(a, 'Arroz')
-    const pasta = await newProduct(a, 'Massa')
-    const milk = await newProduct(a, 'Leite', 'volume')
-    const done = await created<ListItem>(a.post('/api/list', { productId: rice.id, qty: 1 }))
-    const todo = await created<ListItem>(a.post('/api/list', { productId: pasta.id, qty: 1 }))
-    await created<ListItem>(a.post('/api/list', { productId: milk.id, qty: 1, bought: true }))
-    await a.patch(`/api/list/${done.id}`, { bought: true })
-
-    const productB = await newProduct(b)
-    const itemB = await created<ListItem>(b.post('/api/list', { productId: productB.id, qty: 1, bought: true }))
-
-    const res = await a.del('/api/list/bought')
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ ok: true, removed: 2 })
-    expect((await snapshot(a)).listItems).toEqual([todo])
-    expect((await snapshot(b)).listItems).toEqual([itemB])
   })
 })
 

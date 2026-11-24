@@ -9,6 +9,7 @@ import { requireJsonBody } from './routes/http'
 import { listRoutes } from './routes/list'
 import { offersRoutes } from './routes/offers'
 import { productsRoutes } from './routes/products'
+import { purchasesRoutes } from './routes/purchases'
 import { snapshotRoutes } from './routes/snapshot'
 import { storesRoutes } from './routes/stores'
 
@@ -32,6 +33,7 @@ export function createApp(deps: AppDeps = {}) {
   app.route('/api/offers', offersRoutes())
   app.route('/api/choices', choicesRoutes())
   app.route('/api/list', listRoutes())
+  app.route('/api/purchases', purchasesRoutes())
   app.route('/api/ai', aiRoutes({ fetch: deps.aiFetch }))
 
   app.notFound((c) => c.json({ error: 'Não encontrado' }, 404))

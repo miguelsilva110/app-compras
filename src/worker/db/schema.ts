@@ -188,3 +188,22 @@ export const aiSettings = sqliteTable('ai_settings', {
   keyCipher: text('key_cipher').notNull(),
   keyIv: text('key_iv').notNull(),
 })
+
+export const purchases = sqliteTable(
+  'purchases',
+  {
+    id: text('id').primaryKey(),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    tripId: text('trip_id').notNull(),
+    productId: text('product_id').references(() => products.id, { onDelete: 'set null' }),
+    productName: text('product_name').notNull(),
+    storeId: text('store_id').references(() => stores.id, { onDelete: 'set null' }),
+    storeName: text('store_name'),
+    qty: real('qty').notNull(),
+    unitPriceCents: integer('unit_price_cents'),
+    boughtAt: text('bought_at').notNull(),
+  },
+  (t) => [index('purchases_group_bought_idx').on(t.groupId, t.boughtAt), index('purchases_trip_idx').on(t.tripId)],
+)
