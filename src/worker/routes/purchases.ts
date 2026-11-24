@@ -1,10 +1,11 @@
-import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import type { PurchaseItem, PurchaseTrip } from '../../shared/types'
 import type { AppBindings } from '../auth'
 import { purchaseItemPatch, restoreTripInput } from '../../shared/schemas'
-import { listItems, purchases, stores } from '../db/schema'
+import { summarizeSpending } from '../../shared/summary'
+import { categories, listItems, products, purchases, stores } from '../db/schema'
 import { fail, getDb, NOT_FOUND, OK, parseInput, readJson, requireOwned } from './http'
 
 const query = z.object({
@@ -60,6 +61,28 @@ export function purchasesRoutes() {
       }
     })
     return c.json({ trips, nextBefore: hasMore ? (page[page.length - 1]?.boughtAt ?? null) : null })
+  })
+
+  routes.get('/summary', async (c) => {
+    const db = getDb(c)
+    const groupId = c.get('groupId')
+    const since = new Date()
+    since.setUTCMonth(since.getUTCMonth() - 12)
+    const rows = await db
+      .select({
+        tripId: purchases.tripId,
+        boughtAt: purchases.boughtAt,
+        qty: purchases.qty,
+        unitPriceCents: purchases.unitPriceCents,
+        storeName: purchases.storeName,
+        categoryName: categories.name,
+      })
+      .from(purchases)
+      .leftJoin(products, eq(products.id, purchases.productId))
+      .leftJoin(categories, eq(categories.id, products.categoryId))
+      .where(and(eq(purchases.groupId, groupId), gt(purchases.boughtAt, since.toISOString())))
+      .limit(20000)
+    return c.json({ months: summarizeSpending(rows) })
   })
 
   routes.post('/trips/:tripId/restore', async (c) => {

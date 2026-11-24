@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { PurchaseItem, PurchaseTrip, Store } from '../../shared/types'
 import { formatEuro } from '../../shared/units'
 import { OfflineError, UnauthorizedError, api } from '../api'
+import { SpendingSummary } from '../components/SpendingSummary'
 import { centsToText, errorMessage, formatDate, formatNumber } from '../format'
 
 type Page = { trips: PurchaseTrip[]; nextBefore: string | null }
@@ -76,6 +77,7 @@ export function HistoryScreen({ onSignedOut, stores = [], onChanged = () => {} }
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [view, setView] = useState<'trips' | 'summary'>('trips')
 
   const load = useCallback(
     async (before: string | null) => {
@@ -128,6 +130,18 @@ export function HistoryScreen({ onSignedOut, stores = [], onChanged = () => {} }
     <section className="screen" aria-busy={loading}>
       <h1>Histórico</h1>
 
+      <div className="field group-by" role="group" aria-label="Ver">
+        {(['trips', 'summary'] as const).map((option) => (
+          <button key={option} type="button" className={`button${view === option ? ' primary' : ''}`} aria-pressed={view === option} onClick={() => setView(option)}>
+            {option === 'trips' ? 'Compras' : 'Resumo de gastos'}
+          </button>
+        ))}
+      </div>
+
+      {view === 'summary' && <SpendingSummary onSignedOut={onSignedOut} />}
+
+      {view === 'trips' && (
+        <>
       {offline && <p className="notice">O histórico precisa de ligação.</p>}
       {error && (
         <p className="error" role="alert">
@@ -235,6 +249,8 @@ export function HistoryScreen({ onSignedOut, stores = [], onChanged = () => {} }
         <button type="button" className="button" disabled={loading} onClick={() => void load(nextBefore)}>
           Carregar mais
         </button>
+      )}
+        </>
       )}
     </section>
   )

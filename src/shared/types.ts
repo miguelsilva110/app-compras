@@ -82,3 +82,14 @@ export type PurchaseTrip = {
   unpricedCount: number
   items: PurchaseItem[]
 }
+
+export type SpendLine = { name: string; totalCents: number }
+
+export type MonthSummary = {
+  month: string
+  totalCents: number
+  unpricedCount: number
+  tripCount: number
+  byCategory: SpendLine[]
+  byStore: SpendLine[]
+}

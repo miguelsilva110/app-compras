@@ -9,8 +9,9 @@
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "deploy": "npm run build && wrangler deploy",
-    "shots": "node scripts/shots.mjs"
+    "deploy": "sh scripts/deploy.sh",
+    "shots": "node scripts/shots.mjs",
+    "deploy:code": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.0",

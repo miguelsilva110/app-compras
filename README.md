@@ -187,7 +187,7 @@ Aplica as migrações remotas antes do deploy do código novo. Um grupo criado p
 ## Fase 4: fotos, partilha do grupo e sugestões
 
 - **Fotos dos produtos:** miniaturas de 256 px guardadas na D1 (tabela `product_photos`). Em Produto, "Categoria e ícone" permite tirar, trocar ou remover a foto. As já vistas ficam em cache no telemóvel e aparecem sem rede. Ao ler um rótulo com IA, podes usar a foto também para o produto.
-- **Partilha do grupo:** em Definições, "Grupo". O dono convida por email (a app não envia emails: avisa a pessoa tu). Quem tem um convite pendente entra com a conta Google desse email, **sem precisar de estar em `ALLOWED_EMAILS`**, e passa a ver o teu grupo em vez do dele (que fica guardado). Todos os membros editam tudo. Só o dono convida e remove (máximo de 10 convites pendentes). Quem sai ou é removido e não está em `ALLOWED_EMAILS` perde o acesso.
+- **Partilha do grupo:** em Definições, "Grupo". O dono convida por email (a app não envia emails: avisa a pessoa tu). Quem tem um convite pendente entra com a conta Google desse email, **sem precisar de estar em `ALLOWED_EMAILS`**. O convite não é aceite sozinho: em Definições aparece "X convidou-te" com **Aceitar** e **Recusar**. Ao aceitar, passa a ver o teu grupo em vez do dele (que fica guardado). Todos os membros editam tudo. Só o dono convida e remove (máximo de 10 convites pendentes). Quem sai ou é removido e não está em `ALLOWED_EMAILS` perde o acesso.
   - A pessoa convidada tem de estar como utilizador de teste na consola Google (Google Auth Platform, Público-alvo), enquanto a app estiver em modo de teste.
   - `ALLOWED_EMAILS` continua a ser a lista de quem pode usar a app por conta própria (o dono, tu).
 - **Sugestões de compras:** na Lista, "Sugestões de compras". Indicas para quantos dias e a app sugere o que costumas comprar, com base no histórico (intervalo e quantidade habituais, mínimo 2 compras por produto). Opcionalmente, "Pedir à IA para rever" envia ao fornecedor os nomes, datas e quantidades; só aceita produtos que já existem.
@@ -198,3 +198,17 @@ Migrações novas: `0006_product_photos` e `0007_group_invites`. Aplica-as antes
 npx wrangler d1 migrations apply app-compras --local
 npx wrangler d1 migrations apply app-compras --remote
 ```
+
+## Fase 5: preços, histórico, código de barras, descontos e gastos
+
+- **Preços desatualizados:** passados 60 dias sem registar ou editar a oferta, aparece "⚠ preço de há N meses" em Comparar, Produto e Lista. Na Lista, com "Estou em" essa loja, "Confirmar preço" regista o mesmo preço com a data de hoje. Não muda a ordem nem a escolha "a mais barata".
+- **Desfazer e corrigir:** depois de "Concluir compras" aparece "Desfazer" durante 15 segundos. No Histórico, cada ida tem "Voltar a pôr na lista" e "Apagar compra", e cada linha "Corrigir" (loja, preço pago, quantidade) e "Apagar".
+- **Código de barras (opcional):** no formulário de oferta, "Código de barras (opcional)". Escreves o código ou lês com a câmara. A app consulta o Open Food Facts (pelo servidor) e preenche marca, tamanho e nutrição por 100 g/ml. Se o código não existir ou o serviço falhar, preenches à mão ou com foto. A leitura usa o `BarcodeDetector` nativo do Chrome/Android e, onde não existe (Safari no iPhone), a biblioteca `barcode-detector` (ZXing em WebAssembly, ~900 KB, só descarrega quando abres a câmara). A cobertura de produtos portugueses no Open Food Facts não está verificada.
+- **Desconto da loja:** em Definições, cada loja pode ter um desconto em toda a compra (percentagem, data de fim opcional, nota). Na Lista, "Compensa fazer tudo numa loja?" compara "tudo na loja com desconto" com "repartido pelas lojas" usando os itens por comprar. O desconto não altera os preços das ofertas, a comparação por produto nem a escolha "a mais barata".
+- **Resumo de gastos:** em Histórico, "Resumo de gastos" mostra, por mês (últimos 12), o total e a divisão por categoria e por loja. Só conta linhas com preço.
+
+Migração nova: `0008_store_discount` (aditiva).
+
+## Deploy com migrações
+
+`npm run deploy` exporta a base remota para `backups/` (fora do git), aplica as migrações remotas e só depois faz o deploy do código. As migrações são aditivas, por isso o código antigo continua a funcionar entre os dois passos. Para publicar só o código: `npm run deploy:code`. Este script ainda não foi corrido contra a Cloudflare: confirma no primeiro deploy se o comando de migrações pede confirmação.

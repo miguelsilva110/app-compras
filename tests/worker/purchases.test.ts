@@ -258,3 +258,26 @@ describe('compras', () => {
     })
   })
 })
+
+describe('resumo de gastos (rota)', () => {
+  beforeEach(resetDatabase)
+
+  it('soma por mês, categoria e loja do grupo', async () => {
+    const a = clientFor(await createSession(USER_A))
+    const lidl = await store(a, 'Lidl')
+    const rice = await product(a, 'Arroz')
+    await offer(a, rice.id, lidl.id, '1,50')
+    await cheapest(a, rice.id)
+    await listed(a, rice.id, 2)
+    await a.post('/api/list/checkout', {})
+
+    const res = await a.get('/api/purchases/summary')
+    const { months } = await json<{ months: { totalCents: number; byStore: { name: string; totalCents: number }[]; byCategory: { name: string }[] }[] }>(res)
+    expect(months).toHaveLength(1)
+    expect(months[0]).toMatchObject({ totalCents: 300, byStore: [{ name: 'Lidl', totalCents: 300 }] })
+    expect(months[0]!.byCategory.length).toBe(1)
+
+    const b = clientFor(await createSession(USER_B))
+    expect((await json<{ months: unknown[] }>(await b.get('/api/purchases/summary'))).months).toEqual([])
+  })
+})

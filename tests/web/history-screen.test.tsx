@@ -99,4 +99,16 @@ describe('HistoryScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar apagar' }))
     await waitFor(() => expect(f.mock.calls.some(([u, i]) => String(u) === '/api/purchases/trips/t1' && i?.method === 'DELETE')).toBe(true))
   })
+
+  it('o Resumo de gastos mostra o total por mês, categoria e loja', async () => {
+    const summary = {
+      months: [{ month: '2026-11', totalCents: 1250, unpricedCount: 1, tripCount: 2, byCategory: [{ name: 'Laticínios', totalCents: 1250 }], byStore: [{ name: 'Lidl', totalCents: 1250 }] }],
+    }
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => (String(input).includes('/summary') ? json(summary) : json({ trips: [], nextBefore: null }))))
+    render(<HistoryScreen onSignedOut={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Resumo de gastos' }))
+    expect(await screen.findByText('Laticínios')).toBeTruthy()
+    expect(screen.getByText('Lidl')).toBeTruthy()
+    expect(screen.getByText(/2 idas às compras, 1 itens sem preço/)).toBeTruthy()
+  })
 })
