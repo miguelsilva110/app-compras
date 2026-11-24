@@ -153,40 +153,63 @@ describe('GET /auth/google/callback', () => {
     expect(await db.select().from(sessions)).toHaveLength(2)
   })
 
-  it('email fora da lista devolve 403 e não cria utilizador nem sessão', async () => {
+  it('email fora da lista redireciona com nao_autorizado e não cria utilizador nem sessão', async () => {
     const { res, session } = await login({ email: 'intruso@example.com', name: 'Intruso', emailVerified: true })
-    expect(res.status).toBe(403)
-    expect(await res.json()).toEqual({ error: 'Este email não tem acesso à aplicação' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/?login_error=nao_autorizado')
+    expect(res.headers.getSetCookie().some((c) => c.startsWith('session=') && !c.includes('Max-Age=0'))).toBe(false)
     expect(session).toBeUndefined()
     expect(await db.select().from(users)).toHaveLength(0)
     expect(await db.select().from(sessions)).toHaveLength(0)
   })
 
-  it('email permitido mas não verificado devolve 403 e não cria sessão', async () => {
+  it('email permitido mas não verificado redireciona com email_nao_verificado e não cria utilizador nem sessão', async () => {
     const { res, session } = await login({ email: 'ana@example.com', name: 'Ana', emailVerified: false })
-    expect(res.status).toBe(403)
-    expect(await res.json()).toEqual({ error: 'O email da conta Google não está verificado' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/?login_error=email_nao_verificado')
     expect(session).toBeUndefined()
+    expect(await db.select().from(users)).toHaveLength(0)
     expect(await db.select().from(sessions)).toHaveLength(0)
   })
 
-  it('state errado devolve 400 sem trocar o código', async () => {
+  it('state errado redireciona com estado_invalido sem trocar o código', async () => {
     profile = { email: 'ana@example.com', name: 'Ana', emailVerified: true }
     const { jar } = await startLogin()
     const res = await request('/auth/google/callback?code=abc&state=errado', { headers: { cookie: cookieHeader(jar) } })
-    expect(res.status).toBe(400)
-    expect(await res.json()).toEqual({ error: 'Pedido de início de sessão inválido' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/?login_error=estado_invalido')
     expect(exchangeCalls).toHaveLength(0)
     expect(await db.select().from(sessions)).toHaveLength(0)
   })
 
-  it('sem cookies de início de sessão devolve 400', async () => {
+  it('sem cookies de início de sessão redireciona com estado_invalido', async () => {
     const res = await request('/auth/google/callback?code=abc&state=qualquer')
-    expect(res.status).toBe(400)
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/?login_error=estado_invalido')
     expect(exchangeCalls).toHaveLength(0)
+    expect(await db.select().from(sessions)).toHaveLength(0)
   })
 
-  it('devolve 400 quando a troca do código com a Google falha', async () => {
+  it('se o utilizador cancela o consentimento da Google redireciona com cancelado', async () => {
+    const { location, jar } = await startLogin()
+    const res = await request(`/auth/google/callback?error=access_denied&state=${location.searchParams.get('state')}`, {
+      headers: { cookie: cookieHeader(jar) },
+    })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/?login_error=cancelado')
+    expect(exchangeCalls).toHaveLength(0)
+    expect(await db.select().from(users)).toHaveLength(0)
+    expect(await db.select().from(sessions)).toHaveLength(0)
+  })
+
+  it('outro erro enviado pela Google redireciona com falhou, sem refletir o texto recebido', async () => {
+    const res = await request('/auth/google/callback?error=%3Cscript%3Ex%3C%2Fscript%3E&state=qualquer')
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/?login_error=falhou')
+    expect(await db.select().from(sessions)).toHaveLength(0)
+  })
+
+  it('redireciona com falhou quando a troca do código com a Google falha', async () => {
     const failing = createApp({
       exchangeGoogleCode: async () => {
         throw new Error('invalid_grant')
@@ -198,8 +221,10 @@ describe('GET /auth/google/callback', () => {
       { headers: { cookie: cookieHeader(jar) } },
       env,
     )
-    expect(res.status).toBe(400)
-    expect(await res.json()).toEqual({ error: 'Não foi possível iniciar sessão com a Google' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/?login_error=falhou')
+    expect(await db.select().from(users)).toHaveLength(0)
+    expect(await db.select().from(sessions)).toHaveLength(0)
   })
 })
 

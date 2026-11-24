@@ -3,7 +3,7 @@ import { and, eq, gt } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
-import type { MiddlewareHandler } from 'hono'
+import type { Context, MiddlewareHandler } from 'hono'
 import { sessions, users } from './db/schema'
 import type { Env } from './env'
 
@@ -22,6 +22,10 @@ const SESSION_SECONDS = 30 * 24 * 60 * 60
 const OAUTH_COOKIE_SECONDS = 10 * 60
 
 const cookieOptions = { httpOnly: true, secure: true, sameSite: 'Lax', path: '/' } as const
+
+type LoginError = 'cancelado' | 'nao_autorizado' | 'email_nao_verificado' | 'estado_invalido' | 'falhou'
+
+const loginFailure = (c: Context<AppBindings>, code: LoginError) => c.redirect(`/?login_error=${code}`)
 
 const redirectUri = (env: Env) => `${env.APP_URL}/auth/google/callback`
 
@@ -93,22 +97,25 @@ export function authRoutes(deps: { exchangeGoogleCode: ExchangeGoogleCode }) {
     deleteCookie(c, STATE_COOKIE, cookieOptions)
     deleteCookie(c, VERIFIER_COOKIE, cookieOptions)
 
+    const googleError = c.req.query('error')
+    if (googleError) return loginFailure(c, googleError === 'access_denied' ? 'cancelado' : 'falhou')
+
     if (!state || !code || !storedState || !codeVerifier || state !== storedState) {
-      return c.json({ error: 'Pedido de início de sessão inválido' }, 400)
+      return loginFailure(c, 'estado_invalido')
     }
 
     let profile: GoogleProfile
     try {
       profile = await deps.exchangeGoogleCode(c.env, code, codeVerifier)
     } catch {
-      return c.json({ error: 'Não foi possível iniciar sessão com a Google' }, 400)
+      return loginFailure(c, 'falhou')
     }
 
     if (!profile.emailVerified) {
-      return c.json({ error: 'O email da conta Google não está verificado' }, 403)
+      return loginFailure(c, 'email_nao_verificado')
     }
     if (!isEmailAllowed(c.env.ALLOWED_EMAILS, profile.email)) {
-      return c.json({ error: 'Este email não tem acesso à aplicação' }, 403)
+      return loginFailure(c, 'nao_autorizado')
     }
 
     const db = drizzle(c.env.DB)
