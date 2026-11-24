@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import type { AppBindings } from '../auth'
 import { decryptKey, encryptKey } from '../ai/crypto'
-import { AiError, DEFAULT_MODELS, PROVIDERS, extractFromImage } from '../ai/providers'
+import { AiError, DEFAULT_MODELS, PROVIDERS, extractFromImage, suggestEmoji } from '../ai/providers'
 import { aiSettings } from '../db/schema'
 import { fail, getDb, OK, parseInput, readJson } from './http'
 
@@ -15,6 +15,8 @@ const settingsInput = z.object({
   model: z.string().trim().max(80, 'Modelo demasiado longo.').regex(/^[\w.:\-/]*$/, 'Modelo inválido.').optional(),
   apiKey: z.string().trim().min(8, 'Chave inválida.').max(500, 'Chave inválida.').optional(),
 })
+
+const emojiRequest = z.object({ name: z.string({ error: 'Indique o nome.' }).trim().min(1, 'Indique o nome.').max(80, 'Nome demasiado longo.') })
 
 const extractInput = z.object({
   mime: z.enum(['image/jpeg', 'image/png', 'image/webp'], { error: 'Formato de imagem não suportado.' }),
@@ -80,6 +82,24 @@ export function aiRoutes(deps: { fetch?: typeof fetch } = {}) {
         fetch: deps.fetch ?? fetch,
       })
       return c.json(result)
+    } catch (error) {
+      if (!(error instanceof AiError)) throw error
+      if (error.kind === 'auth') jsonError(400, error.message)
+      if (error.kind === 'rate') jsonError(429, error.message)
+      jsonError(502, error.message)
+    }
+  })
+
+  routes.post('/emoji', async (c) => {
+    const input = parseInput(emojiRequest, await readJson(c))
+    const userId = c.get('user').id
+    const [row] = await getDb(c).select().from(aiSettings).where(eq(aiSettings.userId, userId)).limit(1)
+    if (!row) fail(400, 'Ligue primeiro uma IA nas Definições.')
+    const apiKey = await decryptKey(c.env.AI_KEY_SECRET, userId, { cipher: row.keyCipher, iv: row.keyIv })
+    if (!apiKey) jsonError(503, 'Não foi possível ler a chave guardada. Volte a introduzi-la nas Definições.')
+    try {
+      const emoji = await suggestEmoji({ provider: row.provider, model: row.model, apiKey, name: input.name, fetch: deps.fetch ?? fetch })
+      return c.json({ emoji })
     } catch (error) {
       if (!(error instanceof AiError)) throw error
       if (error.kind === 'auth') jsonError(400, error.message)
