@@ -10,7 +10,7 @@ import { toOffer } from './offers'
 export async function loadSnapshot(db: Db, groupId: string): Promise<Snapshot> {
   const [storeRows, categoryRows, productRows, offerRows, choiceRows, itemRows] = await db.batch([
     db
-      .select({ id: stores.id, name: stores.name })
+      .select({ id: stores.id, name: stores.name, percent: stores.discountPercent, until: stores.discountUntil, note: stores.discountNote })
       .from(stores)
       .where(eq(stores.groupId, groupId))
       .orderBy(sql`lower(${stores.name})`, asc(stores.id)),
@@ -46,7 +46,9 @@ export async function loadSnapshot(db: Db, groupId: string): Promise<Snapshot> {
   ])
 
   const snapshot: Snapshot = {
-    stores: storeRows,
+    stores: storeRows.map(({ percent, until, note, ...store }) =>
+      percent !== null ? { ...store, discount: { percent, until, note } } : store,
+    ),
     categories: categoryRows,
     products: productRows.map(({ photoVersion, ...product }) => (photoVersion ? { ...product, photoVersion } : product)),
     offers: offerRows.map(toOffer),

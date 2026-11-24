@@ -12,7 +12,9 @@ export type Nutrition = {
   salt?: number
 }
 
-export type Store = { id: string; name: string }
+export type StoreDiscount = { percent: number; until: string | null; note: string }
+
+export type Store = { id: string; name: string; discount?: StoreDiscount }
 
 export type Category = { id: string; name: string; emoji: string | null }
 

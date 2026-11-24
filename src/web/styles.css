@@ -1312,3 +1312,19 @@ input:focus-visible + .photo-button,
   background: #000;
   object-fit: cover;
 }
+.store-discount {
+  flex-basis: 100%;
+  display: grid;
+  gap: 0.5rem;
+}
+.store-row {
+  flex-wrap: wrap;
+}
+.discount-scenarios {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.scenario p {
+  margin: 0.15rem 0;
+}

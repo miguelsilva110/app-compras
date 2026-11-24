@@ -1,8 +1,10 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { groupList, groupListByCategory } from '../../shared/compare'
+import { discountScenarios } from '../../shared/discount'
 import type { Product } from '../../shared/types'
 import { formatEuro } from '../../shared/units'
 import { useAppData } from '../appData'
+import { DiscountScenarios } from '../components/DiscountScenarios'
 import { AddToList } from '../components/AddToList'
 import { SuggestionsPanel } from '../components/SuggestionsPanel'
 import { ListItemRow, type ListEntry } from '../components/ListItemRow'
@@ -238,6 +240,8 @@ export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
       )}
 
       <AddToList products={snapshot.products} listedIds={listedIds} onAdd={addProduct} />
+
+      <DiscountScenarios scenarios={discountScenarios(snapshot, currentStoreId)} />
 
       {total.priced + total.unpriced > 0 && (
         <footer className="list-footer">
