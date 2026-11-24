@@ -112,12 +112,31 @@ export const offers = sqliteTable(
     quality: integer('quality'),
     notes: text('notes').notNull().default(''),
     updatedAt: text('updated_at').notNull(),
+    previousPriceCents: integer('previous_price_cents'),
+    priceChangedAt: text('price_changed_at'),
   },
   (t) => [
     uniqueIndex('offers_unique_key').on(t.groupId, t.productId, t.storeId, t.brandNorm, t.packQtyBase),
     index('offers_user_idx').on(t.userId),
     index('offers_group_idx').on(t.groupId),
   ],
+)
+
+export const priceHistory = sqliteTable(
+  'price_history',
+  {
+    id: text('id').primaryKey(),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    offerId: text('offer_id')
+      .notNull()
+      .references(() => offers.id, { onDelete: 'cascade' }),
+    priceCents: integer('price_cents').notNull(),
+    pricePerBaseCents: real('price_per_base_cents').notNull(),
+    recordedAt: text('recorded_at').notNull(),
+  },
+  (t) => [index('price_history_offer_idx').on(t.offerId, t.recordedAt)],
 )
 
 export const choices = sqliteTable(

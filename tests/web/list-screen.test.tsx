@@ -18,6 +18,8 @@ const offer = (fields: Partial<Offer> & Pick<Offer, 'id' | 'productId' | 'storeI
   quality: null,
   notes: '',
   updatedAt: '2026-11-01T10:00:00.000Z',
+  previousPriceCents: null,
+  priceChangedAt: null,
   ...fields,
 })
 

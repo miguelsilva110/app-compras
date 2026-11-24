@@ -23,6 +23,8 @@ const existingOffer: Offer = {
   quality: 4,
   notes: '',
   updatedAt: '2026-11-01T10:00:00.000Z',
+  previousPriceCents: null,
+  priceChangedAt: null,
 }
 
 const snapshot: Snapshot = {

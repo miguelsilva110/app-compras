@@ -22,6 +22,8 @@ const base: Offer = {
   quality: 4,
   notes: 'Pacote azul',
   updatedAt: '2026-11-01T10:00:00.000Z',
+  previousPriceCents: null,
+  priceChangedAt: null,
 }
 
 const initial: Snapshot = {

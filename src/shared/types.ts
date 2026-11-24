@@ -38,7 +38,11 @@ export type Offer = {
   quality: number | null
   notes: string
   updatedAt: string
+  previousPriceCents: number | null
+  priceChangedAt: string | null
 }
+
+export type PricePoint = { priceCents: number; pricePerBaseCents: number; recordedAt: string }
 
 export type Choice = {
   productId: string

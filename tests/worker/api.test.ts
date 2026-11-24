@@ -810,6 +810,8 @@ describe('snapshot', () => {
         'priceCents',
         'priceMode',
         'pricePerBaseCents',
+        'priceChangedAt',
+        'previousPriceCents',
         'productId',
         'quality',
         'storeId',
