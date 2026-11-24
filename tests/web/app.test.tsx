@@ -61,9 +61,12 @@ describe('App: sessão', () => {
     render(<App />)
 
     expect(await screen.findByText('Sem ligação, a mostrar dados guardados')).toBeTruthy()
-    for (const name of ['Lista', 'Comparar', 'Produtos', 'Definições']) {
+    for (const name of ['Lista', 'Comparar', 'Produtos', 'Histórico', 'Definições']) {
       expect(screen.getByRole('button', { name })).toBeTruthy()
     }
+    fireEvent.click(screen.getByRole('button', { name: 'Histórico' }))
+    expect(await screen.findByRole('heading', { name: 'Histórico' })).toBeTruthy()
+    expect(await screen.findByText('O histórico precisa de ligação.')).toBeTruthy()
     await openSettings()
     expect(screen.getByText('Pingo Doce')).toBeTruthy()
   })
