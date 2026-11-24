@@ -372,6 +372,7 @@ describe('App: definições', () => {
     mockFetch((method, path) => {
       if (path === '/api/me') return json(me)
       if (path === '/api/snapshot') return json(withStore)
+      if (path === '/api/group') return json({ role: 'owner', me: 'u1', members: [], invites: [] })
       if (path === '/api/ai') return json({ available: false, provider: null, model: null, hasKey: false, defaults: { gemini: 'g', anthropic: 'a', openai: 'o' } })
       return json({ error: 'x' }, 401)
     })
@@ -433,6 +434,7 @@ describe('App: definições', () => {
     mockFetch((method, path) => {
       if (!online) return offline()
       if (path === '/api/me') return json(me)
+      if (path === '/api/group') return json({ role: 'owner', me: 'u1', members: [], invites: [] })
       return json(withStore)
     })
 

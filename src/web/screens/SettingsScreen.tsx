@@ -3,6 +3,7 @@ import { UnauthorizedError, api } from '../api'
 import { useAppData } from '../appData'
 import { AiSettings } from '../components/AiSettings'
 import { CategoriesSettings } from '../components/CategoriesSettings'
+import { GroupSettings } from '../components/GroupSettings'
 import { storeColor } from '../storeColor'
 
 type Props = { onSignedOut: () => void }
@@ -189,6 +190,8 @@ export function SettingsScreen({ onSignedOut }: Props) {
           Adicionar loja
         </button>
       </form>
+
+      <GroupSettings onSignedOut={onSignedOut} />
 
       <CategoriesSettings />
 
