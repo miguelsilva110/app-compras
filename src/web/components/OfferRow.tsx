@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { Offer, UnitKind } from '../../shared/types'
 import { formatEuro } from '../../shared/units'
 import { BASE_LABELS, NUTRITION_ROWS, formatDate, formatNumber, formatPackSize } from '../format'
@@ -10,23 +10,71 @@ type Props = {
   cheapest?: boolean
   chosen?: boolean
   titleId?: string
+  bar?: { ratio: number; deltaCents: number }
+  storeIndex?: number
   children?: ReactNode
 }
 
-export function OfferRow({ offer, storeName, kind, cheapest = false, chosen = false, titleId, children }: Props) {
+export function OfferRow({
+  offer,
+  storeName,
+  kind,
+  cheapest = false,
+  chosen = false,
+  titleId,
+  bar,
+  storeIndex,
+  children,
+}: Props) {
   const size = formatPackSize(offer)
   const nutrition = NUTRITION_ROWS.filter(({ key }) => offer.nutrition?.[key] !== undefined)
+  const baseUnit = BASE_LABELS[kind]
+  const amount = formatEuro(offer.pricePerBaseCents)
+  const showBar = bar !== undefined && !cheapest
+  const split = cheapest || showBar
+  const delta = showBar && Math.round(bar.deltaCents) > 0 ? `+${formatEuro(bar.deltaCents)}/${baseUnit}` : null
+
+  const className = ['offer', cheapest && 'cheapest', chosen && 'chosen', storeIndex !== undefined && 'striped']
+    .filter(Boolean)
+    .join(' ')
+  const style = storeIndex === undefined ? undefined : ({ '--store': `var(--store-${storeIndex})` } as CSSProperties)
 
   return (
-    <li className={`offer${chosen ? ' chosen' : ''}`}>
+    <li className={className} style={style}>
       <div className="offer-head">
         <p className="offer-title" id={titleId}>
           <strong>{storeName}</strong> <span>{offer.brand}</span>
         </p>
-        <p className="offer-price">
-          <strong>{`${formatEuro(offer.pricePerBaseCents)}/${BASE_LABELS[kind]}`}</strong>
-        </p>
+        {split ? (
+          <div className="offer-price">
+            <span className="visually-hidden">{`${amount}/${baseUnit}`}</span>
+            <span className="offer-price-line" aria-hidden="true">
+              <span className="num offer-amount">{amount}</span>
+              <span className="offer-unit">{`/${baseUnit}`}</span>
+            </span>
+            {delta && (
+              <span className="offer-delta">
+                <span className="num">{delta}</span>
+                <span className="visually-hidden"> mais cara do que a mais barata</span>
+              </span>
+            )}
+          </div>
+        ) : (
+          <p className="offer-price">
+            <strong>{`${amount}/${baseUnit}`}</strong>
+          </p>
+        )}
       </div>
+
+      {showBar && (
+        <span
+          className="price-bar"
+          aria-hidden="true"
+          style={{ '--ratio': String(Number(bar.ratio.toFixed(3))) } as CSSProperties}
+        >
+          <span className="price-bar-fill" />
+        </span>
+      )}
 
       {(cheapest || chosen) && (
         <p className="badges">

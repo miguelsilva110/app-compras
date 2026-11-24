@@ -4,6 +4,8 @@ import { normalizeBrand } from '../../shared/units'
 import { useAppData } from '../appData'
 import { OfferRow } from '../components/OfferRow'
 import { ProductSearchList } from '../components/ProductSearchList'
+import { priceBars } from '../priceBars'
+import { storeColor } from '../storeColor'
 
 type Mode = 'any' | 'same'
 
@@ -60,6 +62,7 @@ export function CompareScreen() {
   const brand = pickedStillExists ? pickedBrand : (chosen?.brand ?? cheapestBrand)
 
   const offers = compareOffers(productOffers, { brand: mode === 'same' ? brand : undefined })
+  const bars = priceBars(offers.map((offer) => offer.pricePerBaseCents))
   const storeName = (id: string) => snapshot.stores.find((store) => store.id === id)?.name ?? 'Loja removida'
 
   return (
@@ -111,6 +114,8 @@ export function CompareScreen() {
                 kind={product.kind}
                 cheapest={index === 0}
                 chosen={offer.id === chosen?.id}
+                bar={bars[index]}
+                storeIndex={storeColor(offer.storeId).index}
               />
             ))}
           </ul>

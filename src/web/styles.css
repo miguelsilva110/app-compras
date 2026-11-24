@@ -567,6 +567,7 @@ legend {
 .offer-price {
   flex: none;
   font-size: 1.375rem;
+  text-align: right;
 }
 
 .badges {
@@ -585,9 +586,111 @@ legend {
 }
 
 .chosen-badge {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
+  background: var(--label);
+  border-color: var(--label-ink);
+  color: var(--label-ink);
+}
+
+.offer.striped {
+  border-left: 0.5rem solid var(--store);
+}
+
+.offer-price-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.offer-amount {
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.offer-unit {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.offer-delta {
+  display: block;
+  margin-top: 0.125rem;
+  text-align: right;
+}
+
+.offer-delta .num {
+  font-size: 1.25rem;
+}
+
+.price-bar {
+  display: block;
+  height: 0.5rem;
+  margin: 0.5rem 0 0;
+  background: var(--rule);
+}
+
+.price-bar-fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--ratio, 1) * 100%);
+  background: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .price-bar-fill {
+    transition: width 200ms ease-out;
+  }
+}
+
+.offer.cheapest {
+  padding: 1rem 0.75rem;
+  background: var(--label);
+  border-color: var(--label);
+  color: var(--label-ink);
+}
+
+.offer.cheapest.striped {
+  border-left-color: var(--store);
+}
+
+.offer.cheapest .offer-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.offer.cheapest .offer-price {
+  font-size: inherit;
+}
+
+.offer.cheapest .offer-amount {
+  font-size: clamp(2.75rem, 14vw, 3.25rem);
+  line-height: 1;
+}
+
+.offer.cheapest .offer-unit {
+  font-size: 1.25rem;
+}
+
+.offer.cheapest .offer-meta,
+.offer.cheapest .muted {
+  color: var(--label-ink);
+}
+
+.offer.cheapest .badge {
+  border-color: var(--label-ink);
+}
+
+.offer.cheapest .chosen-badge {
+  background: var(--label-ink);
+  color: var(--label);
+}
+
+.offer.cheapest .nutrition > div {
+  border-bottom-color: color-mix(in srgb, var(--label-ink) 30%, transparent);
+}
+
+.offer.cheapest :focus-visible {
+  outline-color: var(--label-ink);
 }
 
 .offer-meta {

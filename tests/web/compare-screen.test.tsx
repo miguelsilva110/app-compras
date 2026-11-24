@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Offer, Snapshot } from '../../src/shared/types'
 import { AppDataProvider, CURRENT_STORE_KEY } from '../../src/web/appData'
 import { clearLocalSnapshot } from '../../src/web/localStore'
+import { storeColor } from '../../src/web/storeColor'
 import { CompareScreen } from '../../src/web/screens/CompareScreen'
 import { ProductScreen } from '../../src/web/screens/ProductScreen'
 
@@ -516,6 +517,96 @@ describe('CompareScreen', () => {
     expect(within(details).getByText('1,6 g')).toBeTruthy()
     expect(within(details).getByText('Hidratos de carbono')).toBeTruthy()
     expect(within(details).getByText('77,5 g')).toBeTruthy()
+  })
+
+  describe('barras de preço', () => {
+    const deltaTexts = () => screen.queryAllByText(/^\+\d/).map((node) => node.textContent)
+    const barOf = (row: HTMLElement) => row.querySelector('.price-bar') as HTMLElement | null
+
+    it('a mais barata é a etiqueta com o preço grande em .num e o texto "Mais barata"', () => {
+      openCompare()
+
+      const row = rowOf('Bom Sucesso')
+      expect(row.classList.contains('cheapest')).toBe(true)
+      const amount = row.querySelector('.offer-amount') as HTMLElement
+      expect(amount.classList.contains('num')).toBe(true)
+      expect(amount.textContent).toBe('0,99 €')
+      expect(row.querySelector('.offer-unit')?.textContent).toBe('/kg')
+      expect(within(row).getByText('Mais barata')).toBeTruthy()
+      expect(barOf(row)).toBeNull()
+      expect(rowOf('Lidl').classList.contains('cheapest')).toBe(false)
+    })
+
+    it('as outras linhas mostram a diferença para a mais barata, com contexto para leitor de ecrã', () => {
+      openCompare()
+
+      expect(within(rowOf('1,29 €/kg')).getByText('+0,30 €/kg').classList.contains('num')).toBe(true)
+      expect(within(rowOf('Lidl')).getByText('+0,91 €/kg')).toBeTruthy()
+      expect(within(rowOf('Bom Sucesso')).queryByText(/^\+\d/)).toBeNull()
+      const hidden = within(rowOf('Lidl')).getByText('mais cara do que a mais barata', { exact: false })
+      expect(hidden.classList.contains('visually-hidden')).toBe(true)
+    })
+
+    it('a barra é decorativa e a largura vem de --ratio', () => {
+      openCompare()
+
+      const bars = document.querySelectorAll('.price-bar')
+      expect(bars).toHaveLength(2)
+      bars.forEach((bar) => expect(bar.getAttribute('aria-hidden')).toBe('true'))
+      expect(Number((barOf(rowOf('Lidl')) as HTMLElement).style.getPropertyValue('--ratio'))).toBe(1)
+      expect(Number((barOf(rowOf('1,29 €/kg')) as HTMLElement).style.getPropertyValue('--ratio'))).toBeCloseTo(129 / 190, 2)
+    })
+
+    it('a fita lateral usa a cor da loja', () => {
+      openCompare()
+
+      expect(rowOf('Lidl').style.getPropertyValue('--store')).toBe(`var(--store-${storeColor('s2').index})`)
+      expect(rowOf('Bom Sucesso').style.getPropertyValue('--store')).toBe(`var(--store-${storeColor('s1').index})`)
+    })
+
+    it('com o mesmo preço por unidade não mostra diferença nem dá erro', () => {
+      server.offers = [
+        { ...base, id: 'o1', pricePerBaseCents: 99 },
+        { ...base, id: 'o3', storeId: 's2', brand: 'Bom Sucesso', pricePerBaseCents: 99 },
+      ]
+      openCompare()
+
+      expect(rowTexts()).toHaveLength(2)
+      expect(deltaTexts()).toEqual([])
+      expect(screen.queryByText(/0,00 €\/kg/)).toBeNull()
+      expect(document.querySelectorAll('.price-bar')).toHaveLength(1)
+    })
+
+    it('com uma só oferta não há diferença', () => {
+      server.offers = [base]
+      openCompare()
+
+      expect(rowTexts()).toHaveLength(1)
+      expect(deltaTexts()).toEqual([])
+      expect(document.querySelectorAll('.price-bar')).toHaveLength(0)
+    })
+
+    it('em "Mesma marca" as barras e a diferença usam só as ofertas filtradas', () => {
+      openCompare()
+      expect(deltaTexts()).toEqual(['+0,30 €/kg', '+0,91 €/kg'])
+
+      fireEvent.click(screen.getByRole('button', { name: 'Mesma marca' }))
+
+      expect(deltaTexts()).toEqual(['+0,61 €/kg'])
+      expect(document.querySelectorAll('.price-bar')).toHaveLength(1)
+      expect(screen.queryByText('+0,91 €/kg')).toBeNull()
+    })
+
+    it('se a mais barata também é a escolhida, a mesma etiqueta mostra os dois textos', () => {
+      server.choices = [{ productId: 'p1', kind: 'cheapest', offerId: null }]
+      openCompare()
+
+      const labels = document.querySelectorAll('.offer.cheapest')
+      expect(labels).toHaveLength(1)
+      expect(within(labels[0] as HTMLElement).getByText('Mais barata')).toBeTruthy()
+      expect(within(labels[0] as HTMLElement).getByText('Escolhida')).toBeTruthy()
+      expect(screen.getAllByText('Escolhida')).toHaveLength(1)
+    })
   })
 
   it('produto sem ofertas mostra a mensagem de estado vazio', () => {
