@@ -41,7 +41,7 @@ describe('IA: definições', () => {
 
     const [row] = await db.select().from(aiSettings)
     expect(row?.keyCipher).not.toContain(SECRET_KEY)
-    expect(row?.model).toBe('gemini-2.5-flash')
+    expect(row?.model).toBe('gemini-3.5-flash-lite')
 
     const get = await call(session, 'GET', '/api/ai')
     const text = await get.text()

@@ -4,7 +4,7 @@ export const PROVIDERS = ['gemini', 'anthropic', 'openai'] as const
 export type Provider = (typeof PROVIDERS)[number]
 
 export const DEFAULT_MODELS: Record<Provider, string> = {
-  gemini: 'gemini-2.5-flash',
+  gemini: 'gemini-3.5-flash-lite',
   anthropic: 'claude-sonnet-4-5',
   openai: 'gpt-4.1-mini',
 }

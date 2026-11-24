@@ -17,10 +17,19 @@ const KEY_HELP: Record<Provider, string> = {
   openai: 'Chave da API em platform.openai.com. A subscrição ChatGPT Plus não serve, a API é faturada à parte.',
 }
 
+const MODEL_OPTIONS: Record<Provider, string[]> = {
+  gemini: ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-4-hydrogen'],
+  anthropic: ['claude-sonnet-4-5'],
+  openai: ['gpt-4.1-mini'],
+}
+const CUSTOM = '__custom__'
+const optionsFor = (provider: Provider, defaults: Record<Provider, string>) => Array.from(new Set([defaults[provider], ...MODEL_OPTIONS[provider]]))
+
 export function AiSettings({ onSignedOut }: { onSignedOut: () => void }) {
   const [state, setState] = useState<AiState | null>(null)
   const [provider, setProvider] = useState<Provider>('gemini')
   const [model, setModel] = useState('')
+  const [custom, setCustom] = useState(false)
   const [apiKey, setApiKey] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -31,8 +40,11 @@ export function AiSettings({ onSignedOut }: { onSignedOut: () => void }) {
       .get<AiState>('/api/ai')
       .then((next) => {
         setState(next)
+        const current = next.provider ?? 'gemini'
         if (next.provider) setProvider(next.provider)
-        setModel(next.model ?? '')
+        const saved = next.model ?? next.defaults[current]
+        setModel(saved)
+        setCustom(!optionsFor(current, next.defaults).includes(saved))
       })
       .catch((e: unknown) => {
         if (e instanceof UnauthorizedError) onSignedOut()
@@ -88,6 +100,7 @@ export function AiSettings({ onSignedOut }: { onSignedOut: () => void }) {
                 const next = event.target.value as Provider
                 setProvider(next)
                 setModel(state.defaults[next])
+                setCustom(false)
               }}
             >
               {(Object.keys(LABELS) as Provider[]).map((key) => (
@@ -99,7 +112,36 @@ export function AiSettings({ onSignedOut }: { onSignedOut: () => void }) {
           </div>
           <div className="field">
             <label htmlFor="ai-model">Modelo</label>
-            <input id="ai-model" value={model} maxLength={80} placeholder={state.defaults[provider]} autoComplete="off" onChange={(event) => setModel(event.target.value)} />
+            <select
+              id="ai-model"
+              value={custom ? CUSTOM : model}
+              onChange={(event) => {
+                if (event.target.value === CUSTOM) {
+                  setCustom(true)
+                  setModel('')
+                } else {
+                  setCustom(false)
+                  setModel(event.target.value)
+                }
+              }}
+            >
+              {optionsFor(provider, state.defaults).map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+              <option value={CUSTOM}>Outro…</option>
+            </select>
+            {custom && (
+              <input
+                aria-label="Nome do modelo"
+                value={model}
+                maxLength={80}
+                placeholder={state.defaults[provider]}
+                autoComplete="off"
+                onChange={(event) => setModel(event.target.value)}
+              />
+            )}
           </div>
           <div className="field">
             <label htmlFor="ai-key">Chave da API</label>

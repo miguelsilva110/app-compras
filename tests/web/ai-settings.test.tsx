@@ -20,7 +20,7 @@ describe('AiSettings', () => {
     const save = await screen.findByRole('button', { name: 'Guardar' })
     expect((save as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Fornecedor'), { target: { value: 'openai' } })
-    expect((screen.getByLabelText('Modelo') as HTMLInputElement).value).toBe('o-model')
+    expect((screen.getByLabelText('Modelo') as HTMLSelectElement).value).toBe('o-model')
     fireEvent.change(screen.getByLabelText('Chave da API'), { target: { value: 'sk-123456789' } })
     fireEvent.click(save)
 
