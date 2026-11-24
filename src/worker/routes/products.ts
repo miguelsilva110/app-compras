@@ -4,19 +4,31 @@ import { productInput } from '../../shared/schemas'
 import type { Product } from '../../shared/types'
 import type { AppBindings } from '../auth'
 import { offers, products } from '../db/schema'
+import { assertCategoryInGroup } from './categories'
 import { fail, getDb, NOT_FOUND, OK, parseInput, readJson, requireOwned } from './http'
 
-const productPatch = productInput.partial().refine((p) => p.name !== undefined || p.kind !== undefined, {
-  message: 'Indique o que alterar.',
-})
+const productPatch = productInput
+  .partial()
+  .refine((p) => [p.name, p.kind, p.categoryId, p.emoji].some((value) => value !== undefined), {
+    message: 'Indique o que alterar.',
+  })
 
 export function productsRoutes() {
   const routes = new Hono<AppBindings>()
 
   routes.post('/', async (c) => {
     const input = parseInput(productInput, await readJson(c))
-    const product: Product = { id: crypto.randomUUID(), name: input.name, kind: input.kind }
-    await getDb(c).insert(products).values({ ...product, userId: c.get('user').id, groupId: c.get('groupId') })
+    const db = getDb(c)
+    const groupId = c.get('groupId')
+    if (input.categoryId) await assertCategoryInGroup(db, groupId, input.categoryId)
+    const product: Product = {
+      id: crypto.randomUUID(),
+      name: input.name,
+      kind: input.kind,
+      categoryId: input.categoryId ?? null,
+      emoji: input.emoji ?? null,
+    }
+    await db.insert(products).values({ ...product, userId: c.get('user').id, groupId })
     return c.json(product, 201)
   })
 
@@ -25,6 +37,8 @@ export function productsRoutes() {
     const db = getDb(c)
     const groupId = c.get('groupId')
     const current = await requireOwned(db, products, groupId, c.req.param('id'), NOT_FOUND)
+
+    if (patch.categoryId) await assertCategoryInGroup(db, groupId, patch.categoryId)
 
     if (patch.kind !== undefined && patch.kind !== current.kind) {
       const [existing] = await db
@@ -37,9 +51,20 @@ export function productsRoutes() {
 
     const [row] = await db
       .update(products)
-      .set({ name: patch.name ?? current.name, kind: patch.kind ?? current.kind })
+      .set({
+        name: patch.name ?? current.name,
+        kind: patch.kind ?? current.kind,
+        categoryId: patch.categoryId === undefined ? current.categoryId : patch.categoryId,
+        emoji: patch.emoji === undefined ? current.emoji : patch.emoji,
+      })
       .where(and(eq(products.id, current.id), eq(products.groupId, groupId)))
-      .returning({ id: products.id, name: products.name, kind: products.kind })
+      .returning({
+        id: products.id,
+        name: products.name,
+        kind: products.kind,
+        categoryId: products.categoryId,
+        emoji: products.emoji,
+      })
     return c.json(row satisfies Product | undefined)
   })
 

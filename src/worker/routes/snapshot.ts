@@ -2,7 +2,7 @@ import { asc, eq, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import type { Snapshot } from '../../shared/types'
 import type { AppBindings } from '../auth'
-import { choices, listItems, offers, products, stores } from '../db/schema'
+import { categories, choices, listItems, offers, products, stores } from '../db/schema'
 import { getDb } from './http'
 import { toOffer } from './offers'
 
@@ -13,14 +13,25 @@ export function snapshotRoutes() {
     const db = getDb(c)
     const groupId = c.get('groupId')
 
-    const [storeRows, productRows, offerRows, choiceRows, itemRows] = await db.batch([
+    const [storeRows, categoryRows, productRows, offerRows, choiceRows, itemRows] = await db.batch([
       db
         .select({ id: stores.id, name: stores.name })
         .from(stores)
         .where(eq(stores.groupId, groupId))
         .orderBy(sql`lower(${stores.name})`, asc(stores.id)),
       db
-        .select({ id: products.id, name: products.name, kind: products.kind })
+        .select({ id: categories.id, name: categories.name, emoji: categories.emoji })
+        .from(categories)
+        .where(eq(categories.groupId, groupId))
+        .orderBy(sql`lower(${categories.name})`, asc(categories.id)),
+      db
+        .select({
+          id: products.id,
+          name: products.name,
+          kind: products.kind,
+          categoryId: products.categoryId,
+          emoji: products.emoji,
+        })
         .from(products)
         .where(eq(products.groupId, groupId))
         .orderBy(sql`lower(${products.name})`, asc(products.id)),
@@ -39,6 +50,7 @@ export function snapshotRoutes() {
 
     const snapshot: Snapshot = {
       stores: storeRows,
+      categories: categoryRows,
       products: productRows,
       offers: offerRows.map(toOffer),
       choices: choiceRows,

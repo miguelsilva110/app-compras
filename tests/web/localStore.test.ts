@@ -10,7 +10,7 @@ import {
 } from '../../src/web/localStore'
 import type { Snapshot } from '../../src/shared/types'
 
-const emptySnapshot: Snapshot = { stores: [], products: [], offers: [], choices: [], listItems: [] }
+const emptySnapshot: Snapshot = { stores: [], categories: [], products: [], offers: [], choices: [], listItems: [] }
 const oldSnapshot: Snapshot = { ...emptySnapshot, stores: [{ id: 's1', name: 'Continente' }] }
 const newSnapshot: Snapshot = {
   ...emptySnapshot,

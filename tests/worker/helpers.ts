@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers'
 import { drizzle } from 'drizzle-orm/d1'
 import {
   aiSettings,
+  categories,
   choices,
   groupMembers,
   groups,
@@ -75,6 +76,7 @@ export async function resetDatabase() {
   await db.delete(choices)
   await db.delete(offers)
   await db.delete(products)
+  await db.delete(categories)
   await db.delete(stores)
   await db.delete(sessions)
   await db.delete(groupMembers)

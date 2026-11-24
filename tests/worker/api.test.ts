@@ -183,7 +183,7 @@ describe('produtos', () => {
     expect(product).toMatchObject({ name: 'Leite', kind: 'volume' })
 
     const renamed = await created<Product>(a.patch(`/api/products/${product.id}`, { name: 'Leite meio-gordo' }), 200)
-    expect(renamed).toEqual({ id: product.id, name: 'Leite meio-gordo', kind: 'volume' })
+    expect(renamed).toEqual({ id: product.id, name: 'Leite meio-gordo', kind: 'volume', categoryId: null, emoji: null })
 
     expect((await a.del(`/api/products/${product.id}`)).status).toBe(200)
     expect((await snapshot(a)).products).toEqual([])
@@ -217,15 +217,15 @@ describe('produtos', () => {
   it('muda o tipo de um produto sem ofertas', async () => {
     const product = await newProduct(a, 'Arroz', 'weight')
     const updated = await created<Product>(a.patch(`/api/products/${product.id}`, { kind: 'count' }), 200)
-    expect(updated).toEqual({ id: product.id, name: 'Arroz', kind: 'count' })
+    expect(updated).toEqual({ id: product.id, name: 'Arroz', kind: 'count', categoryId: null, emoji: null })
   })
 
   it('renomear um produto com ofertas (mesmo tipo) continua a funcionar', async () => {
     const store = await newStore(a)
     const product = await newProduct(a, 'Arroz', 'weight')
     await newOffer(a, product.id, store.id)
-    const renamed = await created<Product>(a.patch(`/api/products/${product.id}`, { name: 'Arroz agulha', kind: 'weight' }), 200)
-    expect(renamed).toEqual({ id: product.id, name: 'Arroz agulha', kind: 'weight' })
+    const renamed = await created<Product>(a.patch(`/api/products/${product.id}`, { name: 'Arroz agulha', kind: 'weight', categoryId: null, emoji: null }), 200)
+    expect(renamed).toEqual({ id: product.id, name: 'Arroz agulha', kind: 'weight', categoryId: null, emoji: null })
   })
 
   it('utilizador B recebe 404 ao alterar ou apagar produto do A', async () => {
@@ -244,7 +244,7 @@ describe('produtos', () => {
 
     expect((await a.del(`/api/products/${product.id}`)).status).toBe(200)
 
-    expect(await snapshot(a)).toEqual({ stores: [store], products: [], offers: [], choices: [], listItems: [] })
+    expect(await snapshot(a)).toEqual({ stores: [store], categories: expect.any(Array), products: [], offers: [], choices: [], listItems: [] })
     expect(await db.select().from(offers)).toHaveLength(0)
     expect(await db.select().from(choices)).toHaveLength(0)
     expect(await db.select().from(listItems)).toHaveLength(0)
@@ -788,7 +788,7 @@ describe('snapshot', () => {
     await a.put(`/api/choices/${product.id}`, { kind: 'offer', offerId: offer.id })
     await a.post('/api/list', { productId: product.id, qty: 1 })
 
-    expect(await snapshot(b)).toEqual({ stores: [], products: [], offers: [], choices: [], listItems: [] })
+    expect(await snapshot(b)).toEqual({ stores: [], categories: expect.any(Array), products: [], offers: [], choices: [], listItems: [] })
     expect((await snapshot(a)).offers).toHaveLength(1)
   })
 
@@ -798,7 +798,7 @@ describe('snapshot', () => {
     await newOffer(a, product.id, store.id)
     const snap = await snapshot(a)
     expect(Object.keys(snap.stores[0] ?? {}).sort()).toEqual(['id', 'name'])
-    expect(Object.keys(snap.products[0] ?? {}).sort()).toEqual(['id', 'kind', 'name'])
+    expect(Object.keys(snap.products[0] ?? {}).sort()).toEqual(['categoryId', 'emoji', 'id', 'kind', 'name'])
     expect(Object.keys(snap.offers[0] ?? {}).sort()).toEqual(
       [
         'brand',

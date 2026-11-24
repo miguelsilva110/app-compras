@@ -51,6 +51,19 @@ export const stores = sqliteTable(
   (t) => [index('stores_user_idx').on(t.userId), index('stores_group_idx').on(t.groupId)],
 )
 
+export const categories = sqliteTable(
+  'categories',
+  {
+    id: text('id').primaryKey(),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    emoji: text('emoji'),
+  },
+  (t) => [index('categories_group_idx').on(t.groupId)],
+)
+
 export const products = sqliteTable(
   'products',
   {
@@ -65,6 +78,8 @@ export const products = sqliteTable(
     kind: text('kind', { enum: ['weight', 'volume', 'count'] })
       .$type<UnitKind>()
       .notNull(),
+    categoryId: text('category_id').references(() => categories.id, { onDelete: 'set null' }),
+    emoji: text('emoji'),
   },
   (t) => [index('products_user_idx').on(t.userId), index('products_group_idx').on(t.groupId)],
 )

@@ -4,7 +4,7 @@ import type { Snapshot } from '../../src/shared/types'
 import { App } from '../../src/web/App'
 import { clearLocalSnapshot, loadLocalSnapshot, saveLocalSnapshot } from '../../src/web/localStore'
 
-const emptySnapshot: Snapshot = { stores: [], products: [], offers: [], choices: [], listItems: [] }
+const emptySnapshot: Snapshot = { stores: [], categories: [], products: [], offers: [], choices: [], listItems: [] }
 const withStore: Snapshot = { ...emptySnapshot, stores: [{ id: 's1', name: 'Pingo Doce' }] }
 
 type Handler = (method: string, path: string, body: unknown) => Response | Promise<Response>
@@ -445,7 +445,7 @@ describe('App: definições', () => {
 describe('App: lista', () => {
   const withListItem: Snapshot = {
     ...emptySnapshot,
-    products: [{ id: 'p3', name: 'Ovos', kind: 'count' }],
+    products: [{ id: 'p3', name: 'Ovos', kind: 'count', categoryId: null, emoji: null }],
     listItems: [{ id: 'i3', productId: 'p3', qty: 1, bought: false }],
   }
 

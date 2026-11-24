@@ -14,7 +14,15 @@ export type Nutrition = {
 
 export type Store = { id: string; name: string }
 
-export type Product = { id: string; name: string; kind: UnitKind }
+export type Category = { id: string; name: string; emoji: string | null }
+
+export type Product = {
+  id: string
+  name: string
+  kind: UnitKind
+  categoryId: string | null
+  emoji: string | null
+}
 
 export type Offer = {
   id: string
@@ -42,6 +50,7 @@ export type ListItem = { id: string; productId: string; qty: number; bought: boo
 
 export type Snapshot = {
   stores: Store[]
+  categories: Category[]
   products: Product[]
   offers: Offer[]
   choices: Choice[]

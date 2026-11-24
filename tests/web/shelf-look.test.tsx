@@ -21,14 +21,15 @@ const offer = (fields: Partial<Offer> & Pick<Offer, 'id' | 'productId' | 'storeI
 })
 
 const snapshot: Snapshot = {
+  categories: [],
   stores: [
     { id: 's1', name: 'Pingo Doce' },
     { id: 's2', name: 'Lidl' },
   ],
   products: [
-    { id: 'p1', name: 'Arroz', kind: 'weight' },
-    { id: 'p2', name: 'Leite', kind: 'volume' },
-    { id: 'p3', name: 'Ovos', kind: 'count' },
+    { id: 'p1', name: 'Arroz', kind: 'weight', categoryId: null, emoji: null },
+    { id: 'p2', name: 'Leite', kind: 'volume', categoryId: null, emoji: null },
+    { id: 'p3', name: 'Ovos', kind: 'count', categoryId: null, emoji: null },
   ],
   offers: [
     offer({ id: 'o1', productId: 'p1', storeId: 's1', brand: 'Cigala', priceCents: 129, pricePerBaseCents: 129 }),

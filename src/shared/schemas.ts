@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isSingleEmoji } from './emoji'
 import { parsePriceInput } from './units'
 
 export const MAX_PACK_QTY = 1_000_000
@@ -44,9 +45,20 @@ export const storeInput = z.object({
   name: requiredText('Indique um nome.', 80),
 })
 
+export const emojiInput = z
+  .string({ error: 'Emoji inválido.' })
+  .refine(isSingleEmoji, 'Use um único emoji.')
+
+export const categoryInput = z.object({
+  name: requiredText('Indique um nome.', 40),
+  emoji: emojiInput.nullable().optional(),
+})
+
 export const productInput = z.object({
   name: requiredText('Indique um nome.', 80),
   kind: unitKind,
+  categoryId: id.nullable().optional(),
+  emoji: emojiInput.nullable().optional(),
 })
 
 export const offerInput = z
