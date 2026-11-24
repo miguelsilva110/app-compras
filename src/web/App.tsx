@@ -63,7 +63,7 @@ export function App() {
           {tab === 'list' && <ListScreen onOpenProduct={openProduct} onSignedOut={endSession} />}
           {tab === 'compare' && <CompareScreen />}
           {tab === 'products' && <ProductScreen initialProductId={openProductId} />}
-          {tab === 'history' && <HistoryScreen onSignedOut={endSession} />}
+          {tab === 'history' && <HistoryScreen onSignedOut={endSession} stores={session.snapshot.stores} onChanged={() => void reload()} />}
           {tab === 'settings' && <SettingsScreen onSignedOut={endSession} />}
         </div>
         <TabBar active={tab} onSelect={selectTab} />

@@ -114,3 +114,15 @@ export const listItemInput = z.object({
     .max(MAX_PACK_QTY, 'A quantidade não pode exceder 1.000.000.'),
   bought: z.boolean({ error: 'Valor inválido.' }).optional(),
 })
+
+export const purchaseItemPatch = z.object({
+  storeId: id.nullable().optional(),
+  price: priceText.nullable().optional(),
+  qty: z
+    .number({ error: 'Quantidade inválida.' })
+    .positive('A quantidade tem de ser maior que zero.')
+    .max(MAX_PACK_QTY, 'A quantidade não pode exceder 1.000.000.')
+    .optional(),
+})
+
+export const restoreTripInput = z.object({ bought: z.boolean({ error: 'Valor inválido.' }).optional() })

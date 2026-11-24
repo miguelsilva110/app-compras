@@ -76,4 +76,27 @@ describe('HistoryScreen', () => {
     render(<HistoryScreen onSignedOut={out} />)
     await waitFor(() => expect(out).toHaveBeenCalled())
   })
+
+  it('voltar a pôr na lista, corrigir e apagar chamam a API', async () => {
+    const f = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({ trips: [trip('t1', '2026-11-20T10:00:00.000Z')], nextBefore: null, ok: true }))
+    vi.stubGlobal('fetch', f)
+    render(<HistoryScreen onSignedOut={() => {}} stores={[{ id: 's1', name: 'Lidl' }, { id: 's2', name: 'Continente' }]} />)
+    fireEvent.click((await screen.findAllByRole('button', { expanded: false }))[0]!)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar a pôr na lista' }))
+    await waitFor(() => expect(f.mock.calls.some(([u, i]) => String(u) === '/api/purchases/trips/t1/restore' && i?.method === 'POST')).toBe(true))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Corrigir Arroz' }))
+    fireEvent.change(screen.getByLabelText('Preço pago (por embalagem)'), { target: { value: '1,20' } })
+    fireEvent.change(screen.getByLabelText('Loja'), { target: { value: 's2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => {
+      const call = f.mock.calls.find(([u, i]) => String(u) === '/api/purchases/items/t1-1' && i?.method === 'PATCH')
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ storeId: 's2', price: '1,20', qty: 2 })
+    })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Apagar compra' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar apagar' }))
+    await waitFor(() => expect(f.mock.calls.some(([u, i]) => String(u) === '/api/purchases/trips/t1' && i?.method === 'DELETE')).toBe(true))
+  })
 })
