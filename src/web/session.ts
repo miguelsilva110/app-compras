@@ -12,7 +12,7 @@ export type Session =
 export type SessionControls = {
   session: Session
   reload: () => Promise<void>
-  applySnapshot: (snapshot: Snapshot) => void
+  applySnapshot: (snapshot: Snapshot, options?: { online: boolean }) => void
   endSession: () => Promise<void>
 }
 
@@ -65,8 +65,10 @@ export function useSession(): SessionControls {
     }
   }, [refreshOnce])
 
-  const applySnapshot = useCallback((snapshot: Snapshot) => {
-    setSession((current) => (current.status === 'ready' ? { ...current, snapshot } : current))
+  const applySnapshot = useCallback((snapshot: Snapshot, options?: { online: boolean }) => {
+    setSession((current) =>
+      current.status === 'ready' ? { ...current, snapshot, offline: options?.online ? false : current.offline } : current,
+    )
   }, [])
 
   useEffect(() => {

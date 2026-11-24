@@ -46,12 +46,21 @@ export async function refreshSnapshot(): Promise<Snapshot> {
   return (await refreshSnapshotStatus()).snapshot
 }
 
-export async function mutate<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function mutateWithStatus<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<{ result: T; refreshed: boolean }> {
   const result = await api.send<T>(method, path, body)
+  let refreshed = false
   try {
-    await refreshSnapshot()
+    refreshed = !(await refreshSnapshotStatus()).offline
   } catch {
     // a gravação já foi feita; falhar aqui levaria a gravar duas vezes
   }
-  return result
+  return { result, refreshed }
+}
+
+export async function mutate<T>(method: string, path: string, body?: unknown): Promise<T> {
+  return (await mutateWithStatus<T>(method, path, body)).result
 }

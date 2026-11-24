@@ -141,6 +141,86 @@ describe('App: sessão', () => {
     expect(callsTo(fetchMock, 'GET', '/api/snapshot')).toHaveLength(2)
   })
 
+  describe('depois de uma gravação', () => {
+    const lidl = { id: 's2', name: 'Lidl' }
+    const withLidl: Snapshot = { ...withStore, stores: [...withStore.stores, lidl] }
+    const banner = 'Sem ligação, a mostrar dados guardados'
+
+    async function addLidl() {
+      await openSettings()
+      fireEvent.change(screen.getByLabelText('Nome da loja'), { target: { value: 'Lidl' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Adicionar loja' }))
+    }
+
+    it('com o aviso "Sem ligação" visível, uma gravação bem sucedida e atualizada tira o aviso', async () => {
+      await saveLocalSnapshot(withStore)
+      let snapshotOnline = false
+      mockFetch((method, path) => {
+        if (method === 'POST' && path === '/api/stores') {
+          snapshotOnline = true
+          return json(lidl, 201)
+        }
+        if (path === '/api/snapshot') return snapshotOnline ? json(withLidl) : offline()
+        return json({ error: 'não encontrado' }, 404)
+      })
+
+      render(<App />)
+      expect(await screen.findByText(banner)).toBeTruthy()
+      await addLidl()
+
+      expect(await screen.findByText('Lidl')).toBeTruthy()
+      await waitFor(() => expect(screen.queryByText(banner)).toBeNull())
+    })
+
+    it('se a gravação passou mas o refresh falhou, pede um reload e o item aparece quando funciona', async () => {
+      await saveLocalSnapshot(withStore)
+      let snapshotCalls = 0
+      let written = false
+      const fetchMock = mockFetch((method, path) => {
+        if (method === 'POST' && path === '/api/stores') {
+          written = true
+          return json(lidl, 201)
+        }
+        if (path === '/api/snapshot') {
+          snapshotCalls += 1
+          if (!written) return json(withStore)
+          return snapshotCalls === 2 ? offline() : json(withLidl)
+        }
+        return json({ error: 'não encontrado' }, 404)
+      })
+
+      render(<App />)
+      await screen.findByRole('button', { name: 'Definições' })
+      await waitFor(() => expect(callsTo(fetchMock, 'GET', '/api/snapshot')).toHaveLength(1))
+      await addLidl()
+
+      expect(await screen.findByText('Lidl')).toBeTruthy()
+      expect(callsTo(fetchMock, 'GET', '/api/snapshot')).toHaveLength(3)
+      expect(screen.queryByText(banner)).toBeNull()
+    })
+
+    it('se o refresh e o reload falham, mantém o aviso "Sem ligação"', async () => {
+      await saveLocalSnapshot(withStore)
+      let written = false
+      const fetchMock = mockFetch((method, path) => {
+        if (method === 'POST' && path === '/api/stores') {
+          written = true
+          return json(lidl, 201)
+        }
+        if (path === '/api/snapshot') return written ? offline() : json(withStore)
+        return json({ error: 'não encontrado' }, 404)
+      })
+
+      render(<App />)
+      await screen.findByRole('button', { name: 'Definições' })
+      await waitFor(() => expect(callsTo(fetchMock, 'GET', '/api/snapshot')).toHaveLength(1))
+      await addLidl()
+
+      expect(await screen.findByText(banner)).toBeTruthy()
+      expect(callsTo(fetchMock, 'GET', '/api/snapshot')).toHaveLength(3)
+    })
+  })
+
   it('repõe a loja atual quando já não existe', async () => {
     localStorage.setItem('app-compras.currentStoreId', 'apagada')
     await saveLocalSnapshot(withStore)

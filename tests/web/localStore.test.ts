@@ -4,6 +4,7 @@ import {
   clearLocalSnapshot,
   loadLocalSnapshot,
   mutate,
+  mutateWithStatus,
   refreshSnapshot,
   saveLocalSnapshot,
 } from '../../src/web/localStore'
@@ -217,5 +218,26 @@ describe('api', () => {
     const init = fetchMock.mock.calls[0]?.[1]
     expect(init?.body).toBeUndefined()
     expect(init?.headers).toBeUndefined()
+  })
+})
+
+describe('mutateWithStatus', () => {
+  it('refreshed é true quando o refresh depois da gravação funcionou', async () => {
+    await saveLocalSnapshot(oldSnapshot)
+    fetchMock.mockResolvedValueOnce(json({ ok: true })).mockResolvedValueOnce(json(newSnapshot))
+    expect(await mutateWithStatus('DELETE', '/api/stores/s1')).toEqual({ result: { ok: true }, refreshed: true })
+    expect(await loadLocalSnapshot()).toEqual(newSnapshot)
+  })
+
+  it('refreshed é false quando o refresh falha, sem lançar erro', async () => {
+    await saveLocalSnapshot(oldSnapshot)
+    fetchMock.mockResolvedValueOnce(json({ ok: true })).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    expect(await mutateWithStatus('DELETE', '/api/stores/s1')).toEqual({ result: { ok: true }, refreshed: false })
+    expect(await loadLocalSnapshot()).toEqual(oldSnapshot)
+  })
+
+  it('refreshed é false com refresh a devolver 500', async () => {
+    fetchMock.mockResolvedValueOnce(json({ ok: true })).mockResolvedValueOnce(json({ error: 'x' }, 500))
+    expect((await mutateWithStatus('DELETE', '/api/stores/s1')).refreshed).toBe(false)
   })
 })

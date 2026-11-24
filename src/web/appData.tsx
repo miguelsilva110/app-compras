@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Snapshot } from '../shared/types'
 import { UnauthorizedError } from './api'
-import { loadLocalSnapshot, mutate as storeMutate } from './localStore'
+import { loadLocalSnapshot, mutate as storeMutate, mutateWithStatus } from './localStore'
 
 export const CURRENT_STORE_KEY = 'app-compras.currentStoreId'
 
@@ -41,7 +41,7 @@ function writeStoredStoreId(id: string | null) {
 type Props = {
   snapshot: Snapshot
   reload: () => Promise<void>
-  onSnapshot: (snapshot: Snapshot) => void
+  onSnapshot: (snapshot: Snapshot, options?: { online: boolean }) => void
   onUnauthorized: () => void
   children: ReactNode
 }
@@ -66,16 +66,17 @@ export function AppDataProvider({ snapshot, reload, onSnapshot, onUnauthorized, 
   const mutate = useCallback(
     async <T,>(method: string, path: string, body?: unknown): Promise<T> => {
       try {
-        const result = await storeMutate<T>(method, path, body)
+        const { result, refreshed } = await mutateWithStatus<T>(method, path, body)
         const local = await loadLocalSnapshot()
-        if (local) onSnapshot(local)
+        if (local) onSnapshot(local, { online: refreshed })
+        if (!refreshed) void reload()
         return result
       } catch (error) {
         if (error instanceof UnauthorizedError) onUnauthorized()
         throw error
       }
     },
-    [onSnapshot, onUnauthorized],
+    [onSnapshot, onUnauthorized, reload],
   )
 
   const value = useMemo(
