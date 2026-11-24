@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { AppBindings } from '../auth'
 import { groupInvites, groupMembers, groups, sessions, users } from '../db/schema'
 import { isEmailAllowed } from '../auth'
+import { isGuestMember } from '../groups'
 import { fail, getDb, NOT_FOUND, OK, parseInput, readJson } from './http'
 
 const MAX_PENDING_INVITES = 10
@@ -84,7 +85,9 @@ export function groupRoutes() {
       .where(and(eq(groupMembers.groupId, c.get('groupId')), eq(groupMembers.userId, userId), eq(groupMembers.role, 'member')))
       .returning({ userId: groupMembers.userId })
     if (!row) fail(NOT_FOUND.status, NOT_FOUND.message)
-    await db.delete(sessions).where(eq(sessions.userId, userId))
+    const [target] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId))
+    const keepsAccess = (target ? isEmailAllowed(c.env.ALLOWED_EMAILS, target.email) : false) || (await isGuestMember(db, userId))
+    if (!keepsAccess) await db.delete(sessions).where(eq(sessions.userId, userId))
     return c.json(OK)
   })
 
@@ -94,7 +97,7 @@ export function groupRoutes() {
     const user = c.get('user')
     await db.delete(groupMembers).where(and(eq(groupMembers.groupId, c.get('groupId')), eq(groupMembers.userId, user.id)))
     // Sem acesso próprio (fora de ALLOWED_EMAILS), a sessão termina.
-    const keepsAccess = isEmailAllowed(c.env.ALLOWED_EMAILS, user.email)
+    const keepsAccess = isEmailAllowed(c.env.ALLOWED_EMAILS, user.email) || (await isGuestMember(db, user.id))
     if (!keepsAccess) await db.delete(sessions).where(eq(sessions.userId, user.id))
     return c.json({ ...OK, keepsAccess })
   })
