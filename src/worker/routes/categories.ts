@@ -1,20 +1,12 @@
 import { and, eq, ne } from 'drizzle-orm'
 import { Hono } from 'hono'
+import { normalizeName } from '../../shared/names'
 import { categoryInput } from '../../shared/schemas'
 import type { Category } from '../../shared/types'
 import type { AppBindings } from '../auth'
 import { categories } from '../db/schema'
 import { fail, getDb, NOT_FOUND, OK, parseInput, readJson } from './http'
 import type { Db } from './http'
-
-// Provisório: a Tarefa 5 substitui isto por `normalizeName`.
-const normalize = (name: string) =>
-  name
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
 
 const categoryPatch = categoryInput
   .partial()
@@ -25,8 +17,8 @@ async function assertNameFree(db: Db, groupId: string, name: string, exceptId?: 
     .select({ name: categories.name })
     .from(categories)
     .where(exceptId ? and(eq(categories.groupId, groupId), ne(categories.id, exceptId)) : eq(categories.groupId, groupId))
-  const wanted = normalize(name)
-  if (rows.some((row) => normalize(row.name) === wanted)) fail(409, 'Já existe uma categoria com esse nome.')
+  const wanted = normalizeName(name)
+  if (rows.some((row) => normalizeName(row.name) === wanted)) fail(409, 'Já existe uma categoria com esse nome.')
 }
 
 export async function assertCategoryInGroup(db: Db, groupId: string, categoryId: string) {
