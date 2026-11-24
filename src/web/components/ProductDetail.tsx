@@ -2,10 +2,12 @@ import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 're
 import { compareOffers, resolveChoice } from '../../shared/compare'
 import type { Offer, Product } from '../../shared/types'
 import { useAppData } from '../appData'
+import { BASE_LABELS } from '../format'
 import { storeColor } from '../storeColor'
 import { useWrite } from '../useWrite'
 import { OfferActions } from './OfferActions'
 import { OfferForm } from './OfferForm'
+import { OfferHistory } from './OfferHistory'
 import { OfferRow } from './OfferRow'
 import { ProductFields } from './ProductFields'
 import { ProductIcon } from './ProductIcon'
@@ -259,6 +261,7 @@ export function ProductDetail({ product, onBack }: Props) {
                   titleId={titleId}
                   storeIndex={storeColor(offer.storeId).index}
                 >
+                  <OfferHistory offerId={offer.id} unitLabel={BASE_LABELS[product.kind]} />
                   <OfferActions
                     label={label}
                     describedBy={titleId}

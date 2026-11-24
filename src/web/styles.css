@@ -1236,3 +1236,24 @@ input:focus-visible + .photo-button,
   gap: 0.5rem;
   padding: 0.25rem 0;
 }
+
+.offer-change {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+.offer-change.up {
+  color: var(--danger);
+}
+.offer-change.down {
+  color: var(--saving);
+}
+.price-chart {
+  margin: 0.5rem 0;
+}
+.price-chart svg {
+  width: 100%;
+  height: auto;
+  color: var(--accent);
+}
