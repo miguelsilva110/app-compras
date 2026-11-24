@@ -60,7 +60,7 @@ export function App() {
           </p>
         )}
         <div className="content">
-          {tab === 'list' && <ListScreen onOpenProduct={openProduct} />}
+          {tab === 'list' && <ListScreen onOpenProduct={openProduct} onSignedOut={endSession} />}
           {tab === 'compare' && <CompareScreen />}
           {tab === 'products' && <ProductScreen initialProductId={openProductId} />}
           {tab === 'history' && <HistoryScreen onSignedOut={endSession} />}

@@ -4,6 +4,7 @@ import type { Product } from '../../shared/types'
 import { formatEuro } from '../../shared/units'
 import { useAppData } from '../appData'
 import { AddToList } from '../components/AddToList'
+import { SuggestionsPanel } from '../components/SuggestionsPanel'
 import { ListItemRow, type ListEntry } from '../components/ListItemRow'
 import { storeColor } from '../storeColor'
 import { useWrite } from '../useWrite'
@@ -19,7 +20,7 @@ function readGroupBy(): GroupBy {
   }
 }
 
-type Props = { onOpenProduct: (productId: string) => void }
+type Props = { onOpenProduct: (productId: string) => void; onSignedOut?: () => void }
 
 type Estimate = { cents: number; priced: number; unpriced: number }
 
@@ -35,11 +36,12 @@ function estimate(entries: ListEntry[]): Estimate {
   return result
 }
 
-export function ListScreen({ onOpenProduct }: Props) {
+export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
   const { snapshot, currentStoreId, setCurrentStoreId, mutate } = useAppData()
   const { busy, error, run } = useWrite()
   const [groupBy, setGroupByState] = useState<GroupBy>(readGroupBy)
   const [saved, setSaved] = useState<string | null>(null)
+  const [suggesting, setSuggesting] = useState(false)
 
   const groups = groupList(snapshot, currentStoreId).map((group) => ({
     ...group,
@@ -178,6 +180,14 @@ export function ListScreen({ onOpenProduct }: Props) {
           }
         >
           Concluir compras
+        </button>
+      )}
+
+      {suggesting ? (
+        <SuggestionsPanel onClose={() => setSuggesting(false)} onSignedOut={onSignedOut} />
+      ) : (
+        <button type="button" className="button" onClick={() => setSuggesting(true)}>
+          Sugestões de compras
         </button>
       )}
 
