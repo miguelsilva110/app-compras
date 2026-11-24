@@ -39,7 +39,7 @@
   --accent-text: var(--paper);
   --danger: var(--warn);
   --danger-text: #ffffff;
-  --tabbar-height: 64px;
+  --tabbar-height: max(64px, 3.25rem);
 
   /* Sticky stack on the list screen, all in rem so the offsets follow the text size. */
   --select-height: max(2.75rem, 44px);
@@ -83,7 +83,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-ui);
-  font-size: 16px;
+  font-size: 100%;
   line-height: 1.45;
   -webkit-text-size-adjust: 100%;
 }
@@ -116,6 +116,10 @@ h2 {
 
 p {
   margin: 0 0 0.75rem;
+}
+
+strong {
+  overflow-wrap: anywhere;
 }
 
 .muted,
@@ -337,7 +341,8 @@ input {
 }
 
 .inline-form input {
-  flex: 1 1 10rem;
+  flex: 1 1 min(10rem, 100%);
+  min-width: 0;
   width: auto;
 }
 
@@ -361,7 +366,7 @@ input {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   background: var(--surface);
-  border-top: 1px solid var(--rule);
+  box-shadow: 0 -1px 0 var(--rule);
 }
 
 .tab {
@@ -370,17 +375,25 @@ input {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-height: var(--tabbar-height);
+  height: var(--tabbar-height);
   min-width: 44px;
-  padding: 6px 2px;
+  padding: 0.25rem 2px;
   border: 0;
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 1rem;
+  /* Follows the text size, but never below 16px and never wider than a quarter of the screen ("Definições" is about 4.2em wide). */
+  font-size: min(1rem, max(16px, calc((25vw - 0.5rem) / 4.2)));
   font-weight: 400;
   line-height: 1.1;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+.tab svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .tab[aria-current='page'] {
@@ -712,7 +725,7 @@ legend {
 .offer-amount {
   font-size: 1.75rem;
   line-height: 1.1;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .offer-unit {
@@ -846,9 +859,11 @@ legend {
 
 .segmented {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 2px;
   margin: 0.75rem 0;
   border: 2px solid var(--border);
+  background: var(--border);
   border-radius: var(--radius-control);
   overflow: hidden;
 }
@@ -862,10 +877,6 @@ legend {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-}
-
-.segmented button + button {
-  border-left: 2px solid var(--border);
 }
 
 .segmented button[aria-pressed='true'] {
@@ -1001,7 +1012,7 @@ input[type='search'] {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
-  margin: 0 0 0.5rem 2.5rem;
+  margin: 0 0 0.5rem min(2.5rem, 12.5vw);
 }
 
 .list-item-controls {
@@ -1010,7 +1021,7 @@ input[type='search'] {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-left: 2.5rem;
+  margin-left: min(2.5rem, 12.5vw);
 }
 
 .stepper {
@@ -1020,6 +1031,7 @@ input[type='search'] {
 }
 
 .stepper .button {
+  padding-inline: 0.5rem;
   font-size: 1.25rem;
 }
 
