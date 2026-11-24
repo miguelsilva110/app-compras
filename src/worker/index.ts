@@ -13,6 +13,7 @@ import { photosRoutes } from './routes/photos'
 import { productsRoutes } from './routes/products'
 import { purchasesRoutes } from './routes/purchases'
 import { snapshotRoutes } from './routes/snapshot'
+import { suggestionsRoutes } from './routes/suggestions'
 import { storesRoutes } from './routes/stores'
 
 export type AppDeps = { exchangeGoogleCode?: ExchangeGoogleCode; aiFetch?: typeof fetch }
@@ -38,6 +39,7 @@ export function createApp(deps: AppDeps = {}) {
   app.route('/api/list', listRoutes())
   app.route('/api/purchases', purchasesRoutes())
   app.route('/api/group', groupRoutes())
+  app.route('/api/suggestions', suggestionsRoutes({ fetch: deps.aiFetch }))
   app.route('/api/ai', aiRoutes({ fetch: deps.aiFetch }))
 
   app.notFound((c) => c.json({ error: 'Não encontrado' }, 404))

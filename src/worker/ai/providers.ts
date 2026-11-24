@@ -149,3 +149,42 @@ export async function suggestEmoji(call: Base & { name: string }): Promise<strin
   const first = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)][0]?.segment
   return first && isSingleEmoji(first) ? first : null
 }
+
+export type ReviewInput = {
+  days: number
+  suggestions: { productId: string; productName: string; qty: number; intervalDays: number; lastDaysAgo: number }[]
+  catalog: { productId: string; productName: string }[]
+}
+
+export const reviewItem = z.object({
+  productId: z.string().min(1),
+  qty: z.number().positive().max(1000),
+  reason: z.string().trim().max(120).optional(),
+})
+const reviewOutput = z.object({ items: z.array(z.unknown()).max(100) })
+
+const REVIEW_PROMPT = (input: ReviewInput) =>
+  `És um assistente de compras de supermercado. O utilizador vai fazer compras para ${input.days} dias.
+Abaixo estão as sugestões calculadas a partir do histórico (quantidade, de quantos em quantos dias costuma comprar, há quantos dias comprou) e o catálogo de produtos que existem.
+Revê a lista: podes ajustar quantidades, remover o que não faz sentido e acrescentar produtos do catálogo que costumam ir juntos ou que parecem em falta.
+Usa APENAS productId que existam no catálogo. Não inventes produtos.
+Responde só com JSON: {"items":[{"productId":"...","qty":número,"reason":"curto, em português"}]}
+
+Sugestões: ${JSON.stringify(input.suggestions)}
+Catálogo: ${JSON.stringify(input.catalog)}`
+
+export async function reviewSuggestions(call: Base & { input: ReviewInput }): Promise<unknown[]> {
+  const payload = await requestText(call, REVIEW_PROMPT(call.input))
+  const text = pickText(call.provider, payload)
+  if (!text) throw new AiError('format', 'A IA não devolveu texto.')
+  const json = text.match(/\{[\s\S]*\}/)?.[0]
+  let data: unknown
+  try {
+    data = JSON.parse(json ?? '')
+  } catch {
+    throw new AiError('format', 'A IA não devolveu dados legíveis. Tente outra vez.')
+  }
+  const parsed = reviewOutput.safeParse(data)
+  if (!parsed.success) throw new AiError('format', 'A IA não devolveu dados legíveis. Tente outra vez.')
+  return parsed.data.items
+}
