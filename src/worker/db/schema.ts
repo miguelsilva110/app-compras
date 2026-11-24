@@ -15,6 +15,27 @@ export const sessions = sqliteTable('sessions', {
   expiresAt: integer('expires_at').notNull(),
 })
 
+export const groups = sqliteTable('groups', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  createdAt: text('created_at').notNull(),
+})
+
+export const groupMembers = sqliteTable(
+  'group_members',
+  {
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: text('role', { enum: ['owner', 'member'] }).$type<'owner' | 'member'>().notNull(),
+    joinedAt: text('joined_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.userId] }), index('group_members_user_idx').on(t.userId)],
+)
+
 export const stores = sqliteTable(
   'stores',
   {
@@ -22,9 +43,12 @@ export const stores = sqliteTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
   },
-  (t) => [index('stores_user_idx').on(t.userId)],
+  (t) => [index('stores_user_idx').on(t.userId), index('stores_group_idx').on(t.groupId)],
 )
 
 export const products = sqliteTable(
@@ -34,12 +58,15 @@ export const products = sqliteTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     kind: text('kind', { enum: ['weight', 'volume', 'count'] })
       .$type<UnitKind>()
       .notNull(),
   },
-  (t) => [index('products_user_idx').on(t.userId)],
+  (t) => [index('products_user_idx').on(t.userId), index('products_group_idx').on(t.groupId)],
 )
 
 export const offers = sqliteTable(
@@ -49,6 +76,9 @@ export const offers = sqliteTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
     productId: text('product_id')
       .notNull()
       .references(() => products.id, { onDelete: 'cascade' }),
@@ -69,8 +99,9 @@ export const offers = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (t) => [
-    uniqueIndex('offers_unique_key').on(t.userId, t.productId, t.storeId, t.brandNorm, t.packQtyBase),
+    uniqueIndex('offers_unique_key').on(t.groupId, t.productId, t.storeId, t.brandNorm, t.packQtyBase),
     index('offers_user_idx').on(t.userId),
+    index('offers_group_idx').on(t.groupId),
   ],
 )
 
@@ -80,13 +111,19 @@ export const choices = sqliteTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
     productId: text('product_id')
       .notNull()
       .references(() => products.id, { onDelete: 'cascade' }),
     kind: text('kind', { enum: ['offer', 'cheapest'] }).notNull(),
     offerId: text('offer_id').references(() => offers.id, { onDelete: 'cascade' }),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.productId] })],
+  (t) => [
+    primaryKey({ columns: [t.userId, t.productId] }),
+    uniqueIndex('choices_group_product').on(t.groupId, t.productId),
+  ],
 )
 
 export const listItems = sqliteTable(
@@ -96,13 +133,16 @@ export const listItems = sqliteTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
     productId: text('product_id')
       .notNull()
       .references(() => products.id, { onDelete: 'cascade' }),
     qty: real('qty').notNull().default(1),
     bought: integer('bought', { mode: 'boolean' }).notNull().default(false),
   },
-  (t) => [index('list_items_user_idx').on(t.userId)],
+  (t) => [index('list_items_user_idx').on(t.userId), index('list_items_group_idx').on(t.groupId)],
 )
 
 export const aiSettings = sqliteTable('ai_settings', {

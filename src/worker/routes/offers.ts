@@ -29,9 +29,9 @@ export function toOffer(row: OfferRow): Offer {
   }
 }
 
-async function buildFields(db: Db, userId: string, input: z.output<typeof offerInput>) {
-  const product = await requireOwned(db, products, userId, input.productId, { status: 400, message: 'Produto inválido.' })
-  await requireOwned(db, stores, userId, input.storeId, { status: 400, message: 'Loja inválida.' })
+async function buildFields(db: Db, groupId: string, input: z.output<typeof offerInput>) {
+  const product = await requireOwned(db, products, groupId, input.productId, { status: 400, message: 'Produto inválido.' })
+  await requireOwned(db, stores, groupId, input.storeId, { status: 400, message: 'Loja inválida.' })
 
   let packQty: number | null = null
   let packUnit: OfferRow['packUnit'] = null
@@ -75,14 +75,15 @@ export function offersRoutes() {
     const input = parseInput(offerInput, await readJson(c))
     const db = getDb(c)
     const userId = c.get('user').id
-    const fields = await buildFields(db, userId, input)
+    const groupId = c.get('groupId')
+    const fields = await buildFields(db, groupId, input)
     const id = crypto.randomUUID()
 
     const [row] = await db
       .insert(offers)
-      .values({ id, userId, ...fields })
+      .values({ id, userId, groupId, ...fields })
       .onConflictDoUpdate({
-        target: [offers.userId, offers.productId, offers.storeId, offers.brandNorm, offers.packQtyBase],
+        target: [offers.groupId, offers.productId, offers.storeId, offers.brandNorm, offers.packQtyBase],
         set: {
           priceMode: fields.priceMode,
           priceCents: fields.priceCents,
@@ -102,17 +103,17 @@ export function offersRoutes() {
   routes.patch('/:id', async (c) => {
     const input = parseInput(offerInput, await readJson(c))
     const db = getDb(c)
-    const userId = c.get('user').id
-    const current = await requireOwned(db, offers, userId, c.req.param('id'), NOT_FOUND)
+    const groupId = c.get('groupId')
+    const current = await requireOwned(db, offers, groupId, c.req.param('id'), NOT_FOUND)
     if (input.productId !== current.productId) fail(400, 'Não é possível mudar o produto de uma oferta.')
 
-    const fields = await buildFields(db, userId, input)
+    const fields = await buildFields(db, groupId, input)
     const [duplicate] = await db
       .select({ id: offers.id })
       .from(offers)
       .where(
         and(
-          eq(offers.userId, userId),
+          eq(offers.groupId, groupId),
           eq(offers.productId, fields.productId),
           eq(offers.storeId, fields.storeId),
           eq(offers.brandNorm, fields.brandNorm),
@@ -126,7 +127,7 @@ export function offersRoutes() {
     const [row] = await db
       .update(offers)
       .set(fields)
-      .where(and(eq(offers.id, current.id), eq(offers.userId, userId)))
+      .where(and(eq(offers.id, current.id), eq(offers.groupId, groupId)))
       .returning()
     if (!row) throw new Error('A oferta não foi gravada')
     return c.json(toOffer(row))
@@ -135,7 +136,7 @@ export function offersRoutes() {
   routes.delete('/:id', async (c) => {
     const [row] = await getDb(c)
       .delete(offers)
-      .where(and(eq(offers.id, c.req.param('id')), eq(offers.userId, c.get('user').id)))
+      .where(and(eq(offers.id, c.req.param('id')), eq(offers.groupId, c.get('groupId'))))
       .returning({ id: offers.id })
     if (!row) fail(NOT_FOUND.status, NOT_FOUND.message)
     return c.json(OK)

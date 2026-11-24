@@ -11,29 +11,29 @@ export function snapshotRoutes() {
 
   routes.get('/', async (c) => {
     const db = getDb(c)
-    const userId = c.get('user').id
+    const groupId = c.get('groupId')
 
     const [storeRows, productRows, offerRows, choiceRows, itemRows] = await db.batch([
       db
         .select({ id: stores.id, name: stores.name })
         .from(stores)
-        .where(eq(stores.userId, userId))
+        .where(eq(stores.groupId, groupId))
         .orderBy(sql`lower(${stores.name})`, asc(stores.id)),
       db
         .select({ id: products.id, name: products.name, kind: products.kind })
         .from(products)
-        .where(eq(products.userId, userId))
+        .where(eq(products.groupId, groupId))
         .orderBy(sql`lower(${products.name})`, asc(products.id)),
-      db.select().from(offers).where(eq(offers.userId, userId)).orderBy(asc(offers.productId), asc(offers.id)),
+      db.select().from(offers).where(eq(offers.groupId, groupId)).orderBy(asc(offers.productId), asc(offers.id)),
       db
         .select({ productId: choices.productId, kind: choices.kind, offerId: choices.offerId })
         .from(choices)
-        .where(eq(choices.userId, userId))
+        .where(eq(choices.groupId, groupId))
         .orderBy(asc(choices.productId)),
       db
         .select({ id: listItems.id, productId: listItems.productId, qty: listItems.qty, bought: listItems.bought })
         .from(listItems)
-        .where(eq(listItems.userId, userId))
+        .where(eq(listItems.groupId, groupId))
         .orderBy(sql`rowid`),
     ])
 

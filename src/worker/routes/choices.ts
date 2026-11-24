@@ -12,11 +12,12 @@ export function choicesRoutes() {
     const input = parseInput(choiceInput, { ...(await readJson(c)), productId: c.req.param('productId') })
     const db = getDb(c)
     const userId = c.get('user').id
-    await requireOwned(db, products, userId, input.productId, NOT_FOUND)
+    const groupId = c.get('groupId')
+    await requireOwned(db, products, groupId, input.productId, NOT_FOUND)
 
     let offerId: string | null = null
     if (input.kind === 'offer') {
-      const offer = await requireOwned(db, offers, userId, input.offerId ?? '', {
+      const offer = await requireOwned(db, offers, groupId, input.offerId ?? '', {
         status: 400,
         message: 'Oferta inválida.',
       })
@@ -27,8 +28,8 @@ export function choicesRoutes() {
     const choice: Choice = { productId: input.productId, kind: input.kind, offerId }
     await db
       .insert(choices)
-      .values({ userId, ...choice })
-      .onConflictDoUpdate({ target: [choices.userId, choices.productId], set: { kind: choice.kind, offerId } })
+      .values({ userId, groupId, ...choice })
+      .onConflictDoUpdate({ target: [choices.groupId, choices.productId], set: { kind: choice.kind, offerId } })
     return c.json(choice)
   })
 
