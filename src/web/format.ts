@@ -37,3 +37,5 @@ export const normalizeText = normalizeName
 export function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'Ocorreu um erro. Tente novamente.'
 }
+
+export const centsToText = (cents: number) => `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`

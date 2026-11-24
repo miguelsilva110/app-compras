@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { Offer, UnitKind } from '../../shared/types'
 import { formatEuro } from '../../shared/units'
 import { BASE_LABELS, NUTRITION_ROWS, formatDate, formatNumber, formatPackSize } from '../format'
+import { staleLabel } from '../../shared/staleness'
 import { describePriceChange } from '../priceChange'
 
 type Props = {
@@ -34,6 +35,7 @@ export function OfferRow({
   const showBar = bar !== undefined && !cheapest
   const split = cheapest || showBar
   const change = describePriceChange(offer)
+  const stale = staleLabel(offer.updatedAt)
   const deltaText = showBar && bar.deltaCents > 0 ? `${formatEuro(bar.deltaCents)}/${baseUnit}` : null
 
   const className = ['offer', cheapest && 'cheapest', chosen && 'chosen', storeIndex !== undefined && 'striped']
@@ -100,6 +102,13 @@ export function OfferRow({
         )}
         <span>{formatDate(offer.updatedAt)}</span>
       </p>
+
+      {stale && (
+        <p className="offer-stale">
+          <span aria-hidden="true">⚠</span>
+          <span>{stale}</span>
+        </p>
+      )}
 
       {change && (
         <p className={`offer-change ${change.direction}`}>

@@ -4,6 +4,7 @@ import { formatEuro, isUnitCompatible, normalizeBrand, parsePriceInput, pricePer
 import { UnauthorizedError, api } from '../api'
 import { THUMBNAIL_SIDE, photoToBase64, type PhotoData } from '../photo'
 import { useAppData } from '../appData'
+import { centsToText } from '../format'
 
 type Props = {
   product: Product
@@ -35,7 +36,6 @@ const QUALITY_VALUES = [1, 2, 3, 4, 5]
 
 const toNumber = (text: string) => Number(text.trim().replace(',', '.'))
 const numberToText = (value: number) => String(value).replace('.', ',')
-const centsToText = (cents: number) => `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`
 
 function initialMode(product: Product, offer?: Offer): Mode {
   if (!offer) return 'pack'

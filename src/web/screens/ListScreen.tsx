@@ -6,6 +6,7 @@ import { useAppData } from '../appData'
 import { AddToList } from '../components/AddToList'
 import { SuggestionsPanel } from '../components/SuggestionsPanel'
 import { ListItemRow, type ListEntry } from '../components/ListItemRow'
+import { centsToText } from '../format'
 import { storeColor } from '../storeColor'
 import { useWrite } from '../useWrite'
 
@@ -72,6 +73,22 @@ export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
     })
   }
 
+  const confirmPrice = (entry: ListEntry) => {
+    const { offer } = entry
+    if (!offer || currentStoreId === null || offer.storeId !== currentStoreId) return undefined
+    return () =>
+      void write(() =>
+        mutate('POST', '/api/offers', {
+          productId: offer.productId,
+          storeId: offer.storeId,
+          brand: offer.brand,
+          priceMode: offer.priceMode,
+          price: centsToText(offer.priceCents),
+          ...(offer.priceMode === 'pack' && { packQty: offer.packQty, packUnit: offer.packUnit }),
+        }),
+      )
+  }
+
   const addProduct = (product: Product) => write(() => mutate('POST', '/api/list', { productId: product.id, qty: 1 }))
 
   return (
@@ -128,6 +145,7 @@ export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
                     onQty={(qty) => void write(() => mutate('PATCH', `/api/list/${entry.item.id}`, { qty }))}
                     onRemove={() => void write(() => mutate('DELETE', `/api/list/${entry.item.id}`))}
                     onChooseOffer={() => onOpenProduct(entry.product.id)}
+                    onConfirmPrice={confirmPrice(entry)}
                   />
                 ))}
               </ul>
@@ -153,6 +171,7 @@ export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
                     onQty={(qty) => void write(() => mutate('PATCH', `/api/list/${entry.item.id}`, { qty }))}
                     onRemove={() => void write(() => mutate('DELETE', `/api/list/${entry.item.id}`))}
                     onChooseOffer={() => onOpenProduct(entry.product.id)}
+                    onConfirmPrice={confirmPrice(entry)}
                   />
                 ))}
               </ul>
