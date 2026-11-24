@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Product, UnitKind } from '../../shared/types'
+import { normalizeName } from '../../shared/names'
 import { useAppData } from '../appData'
 import { ProductDetail } from '../components/ProductDetail'
 import { ProductFields } from '../components/ProductFields'
@@ -31,6 +32,7 @@ export function ProductScreen({ initialProductId = null }: Props) {
   const visible = snapshot.products.filter((product) =>
     filter === 'all' ? true : filter === 'none' ? product.categoryId === null : product.categoryId === filter,
   )
+  const duplicate = name.trim() ? snapshot.products.find((p) => normalizeName(p.name) === normalizeName(name)) : undefined
   const open = openId === null ? undefined : snapshot.products.find((product) => product.id === openId)
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export function ProductScreen({ initialProductId = null }: Props) {
     }
   }, [open])
 
-  if (open) return <ProductDetail product={open} onBack={() => setOpenId(null)} />
+  if (open) return <ProductDetail product={open} onBack={() => setOpenId(null)} onOpen={setOpenId} />
 
   const create = (event: FormEvent) => {
     event.preventDefault()
@@ -89,6 +91,21 @@ export function ProductScreen({ initialProductId = null }: Props) {
               onChange={(event) => setName(event.target.value)}
             />
           </div>
+          {duplicate && (
+            <p className="notice" role="status">
+              {`Já existe um produto chamado ${duplicate.name}. `}
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  setCreating(false)
+                  setOpenId(duplicate.id)
+                }}
+              >
+                Abrir o produto existente
+              </button>
+            </p>
+          )}
           <fieldset className="field choice-group">
             <legend>Tipo de unidade</legend>
             {KIND_OPTIONS.map((option) => (

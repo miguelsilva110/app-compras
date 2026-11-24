@@ -5,6 +5,7 @@ import { useAppData } from '../appData'
 import { BASE_LABELS } from '../format'
 import { storeColor } from '../storeColor'
 import { useWrite } from '../useWrite'
+import { MergeProduct } from './MergeProduct'
 import { OfferActions } from './OfferActions'
 import { OfferForm } from './OfferForm'
 import { OfferHistory } from './OfferHistory'
@@ -14,10 +15,10 @@ import { ProductIcon } from './ProductIcon'
 
 const KIND_LABELS = { weight: 'Peso (kg)', volume: 'Volume (L)', count: 'Unidades' }
 
-type Props = { product: Product; onBack: () => void }
-type Panel = 'rename' | 'details' | 'delete' | null
+type Props = { product: Product; onBack: () => void; onOpen?: (productId: string) => void }
+type Panel = 'rename' | 'details' | 'merge' | 'delete' | null
 
-export function ProductDetail({ product, onBack }: Props) {
+export function ProductDetail({ product, onBack, onOpen }: Props) {
   const { snapshot, mutate } = useAppData()
   const { busy, error, run, clearError } = useWrite()
   const [panel, setPanel] = useState<Panel>(null)
@@ -160,6 +161,8 @@ export function ProductDetail({ product, onBack }: Props) {
             </button>
           </div>
         </form>
+      ) : panel === 'merge' ? (
+        <MergeProduct product={product} onCancel={() => setPanel(null)} onDone={(intoId) => (onOpen ? onOpen(intoId) : onBack())} />
       ) : panel === 'delete' ? (
         <div className="confirm">
           <p>Apagar {product.name}? Isto remove também as suas ofertas e as entradas na lista.</p>
@@ -196,6 +199,16 @@ export function ProductDetail({ product, onBack }: Props) {
             }}
           >
             Categoria e ícone
+          </button>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              clearError()
+              setPanel('merge')
+            }}
+          >
+            Juntar com outro produto…
           </button>
           <button
             type="button"
