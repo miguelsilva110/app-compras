@@ -40,7 +40,12 @@
   --danger: var(--warn);
   --danger-text: #ffffff;
   --tabbar-height: 64px;
-  --select-bar: 56px;
+
+  /* Sticky stack on the list screen, all in rem so the offsets follow the text size. */
+  --select-height: max(2.75rem, 44px);
+  --select-bar: calc(var(--select-height) + 0.75rem);
+  --group-head: 4rem;
+  --list-footer: 6rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -118,6 +123,18 @@ p {
   color: var(--muted);
 }
 
+html {
+  scroll-padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
+}
+
+html:has(.list-screen) {
+  scroll-padding-top: calc(var(--select-bar) + var(--group-head) + env(safe-area-inset-top, 0px));
+}
+
+html:has(.list-footer) {
+  scroll-padding-bottom: calc(var(--tabbar-height) + var(--list-footer) + env(safe-area-inset-bottom, 0px));
+}
+
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -183,9 +200,11 @@ p {
 .login-title {
   margin: 0 0 1rem;
   font-family: var(--font-num);
-  font-size: clamp(4rem, 24vw, 7rem);
+  /* "Compras" is about 3.27em wide: the column (viewport minus the rem padding) divided by 3.4 never overflows. */
+  font-size: min(7rem, calc((100vw - 3rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 3.4));
   font-weight: 800;
   line-height: 0.9;
+  overflow-wrap: anywhere;
 }
 
 .login-lead {
@@ -494,6 +513,16 @@ legend {
 .quality-button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--accent-text);
+}
+
+.quality-button:focus-visible,
+.segmented button:focus-visible {
+  outline-offset: -5px;
+}
+
+.quality-button[aria-pressed='true']:focus-visible,
+.segmented button[aria-pressed='true']:focus-visible {
+  outline-color: var(--paper);
 }
 
 .hint {
@@ -853,9 +882,9 @@ input[type='search'] {
   flex-direction: row;
   align-items: center;
   gap: 0.75rem;
-  height: var(--select-bar);
+  min-height: var(--select-bar);
   margin: 0;
-  padding: 6px 0;
+  padding: 0.375rem 0;
   background: var(--paper);
   box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--paper);
 }
@@ -869,6 +898,7 @@ input[type='search'] {
   flex: 1;
   width: auto;
   min-width: 0;
+  height: var(--select-height);
 }
 
 .list-group h2 {
