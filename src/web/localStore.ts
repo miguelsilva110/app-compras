@@ -42,7 +42,7 @@ export async function clearLocalSnapshot(): Promise<void> {
 
 export async function refreshSnapshotStatus(): Promise<{ snapshot: Snapshot; offline: boolean }> {
   try {
-    const snapshot = await api.get<Snapshot>('/api/snapshot')
+    const snapshot = normalizeSnapshot(await api.get<Snapshot>('/api/snapshot'))
     await saveLocalSnapshot(snapshot)
     return { snapshot, offline: false }
   } catch (error) {
