@@ -1,0 +1,49 @@
+export type Unit = 'g' | 'kg' | 'ml' | 'l' | 'un'
+export type UnitKind = 'weight' | 'volume' | 'count'
+
+export type Nutrition = {
+  energyKcal?: number
+  fat?: number
+  saturates?: number
+  carbs?: number
+  sugars?: number
+  fibre?: number
+  protein?: number
+  salt?: number
+}
+
+export type Store = { id: string; name: string }
+
+export type Product = { id: string; name: string; kind: UnitKind }
+
+export type Offer = {
+  id: string
+  productId: string
+  storeId: string
+  brand: string
+  packQty: number | null
+  packUnit: Unit | null
+  priceMode: 'pack' | 'per_base'
+  priceCents: number
+  pricePerBaseCents: number
+  nutrition: Nutrition | null
+  quality: number | null
+  notes: string
+  updatedAt: string
+}
+
+export type Choice = {
+  productId: string
+  kind: 'offer' | 'cheapest'
+  offerId: string | null
+}
+
+export type ListItem = { id: string; productId: string; qty: number; bought: boolean }
+
+export type Snapshot = {
+  stores: Store[]
+  products: Product[]
+  offers: Offer[]
+  choices: Choice[]
+  listItems: ListItem[]
+}

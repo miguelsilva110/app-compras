@@ -1,0 +1,72 @@
+import { useId } from 'react'
+import type { groupList } from '../../shared/compare'
+import { formatEuro } from '../../shared/units'
+import { BASE_LABELS, formatNumber, formatPackSize } from '../format'
+
+export type ListEntry = ReturnType<typeof groupList>[number]['items'][number]
+
+type Props = {
+  entry: ListEntry
+  onToggle: () => void
+  onQty: (qty: number) => void
+  onRemove: () => void
+  onChooseOffer: () => void
+}
+
+export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer }: Props) {
+  const { item, product, offer } = entry
+  const nameId = useId()
+  const size = offer?.priceMode === 'pack' ? formatPackSize(offer) : null
+
+  return (
+    <li className={`list-item${item.bought ? ' bought' : ''}`}>
+      <label className="list-item-main">
+        <input type="checkbox" checked={item.bought} aria-labelledby={nameId} onChange={onToggle} />
+        <span className="list-item-text">
+          <span id={nameId} className="list-item-name">
+            {product.name}
+          </span>
+          {offer && (
+            <span className="list-item-offer">
+              {offer.brand && <span>{offer.brand}</span>}
+              {size && <span>{size}</span>}
+              {size && <span>{formatEuro(offer.priceCents)}</span>}
+              <span>{`${formatEuro(offer.pricePerBaseCents)}/${BASE_LABELS[product.kind]}`}</span>
+            </span>
+          )}
+        </span>
+      </label>
+
+      {!offer && (
+        <p className="list-item-notice">
+          <span className="muted">Sem oferta escolhida</span>
+          <button type="button" className="button" onClick={onChooseOffer} aria-label={`Escolher oferta para ${product.name}`}>
+            Escolher oferta
+          </button>
+        </p>
+      )}
+
+      <div className="list-item-controls">
+        <div className="stepper" role="group" aria-label={`Quantidade de ${product.name}`}>
+          <button
+            type="button"
+            className="button"
+            disabled={item.qty <= 1}
+            aria-label={`Diminuir quantidade de ${product.name}`}
+            onClick={() => onQty(item.qty - 1)}
+          >
+            −
+          </button>
+          <span className="visually-hidden">Quantidade:</span>
+          <span className="qty-value">{formatNumber(item.qty)}</span>
+          <button type="button" className="button" aria-label={`Aumentar quantidade de ${product.name}`} onClick={() => onQty(item.qty + 1)}>
+            +
+          </button>
+        </div>
+        <button type="button" className="button" aria-label={`Remover ${product.name}`} onClick={onRemove}>
+          Remover
+        </button>
+      </div>
+    </li>
+  )
+}
