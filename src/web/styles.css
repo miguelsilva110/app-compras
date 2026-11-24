@@ -551,9 +551,10 @@ legend {
 
 .offer-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: 0.25rem 0.75rem;
 }
 
 .offer-head p {
@@ -561,11 +562,16 @@ legend {
 }
 
 .offer-title {
+  flex: 1 1 9rem;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .offer-price {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
   font-size: 1.375rem;
   text-align: right;
 }
@@ -581,7 +587,7 @@ legend {
   padding: 0.125rem 0.625rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-label);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -597,13 +603,17 @@ legend {
 
 .offer-price-line {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem;
+  justify-content: flex-end;
+  gap: 0 0.25rem;
+  max-width: 100%;
 }
 
 .offer-amount {
   font-size: 1.75rem;
   line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .offer-unit {
@@ -654,16 +664,27 @@ legend {
 
 .offer.cheapest .offer-head {
   flex-direction: column;
+  flex-wrap: nowrap;
   align-items: flex-start;
   gap: 0;
 }
 
+.offer.cheapest .offer-title {
+  flex: none;
+}
+
 .offer.cheapest .offer-price {
+  margin-left: 0;
   font-size: inherit;
+  text-align: left;
+}
+
+.offer.cheapest .offer-price-line {
+  justify-content: flex-start;
 }
 
 .offer.cheapest .offer-amount {
-  font-size: clamp(2.75rem, 14vw, 3.25rem);
+  font-size: clamp(2rem, 14vw, 3.25rem);
   line-height: 1;
 }
 

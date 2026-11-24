@@ -14,6 +14,13 @@ describe('priceBars', () => {
     expect(bars.map((b) => b.deltaCents)).toEqual([0, 0])
   })
 
+  it('computes the delta from the displayed (rounded) prices, as whole cents', () => {
+    expect(priceBars([99.5, 100.4]).map((b) => b.deltaCents)).toEqual([0, 0])
+    expect(priceBars([99.4, 99.6]).map((b) => b.deltaCents)).toEqual([0, 1])
+    expect(priceBars([99.6, 150.4, 99.4]).map((b) => b.deltaCents)).toEqual([1, 51, 0])
+    expect(priceBars([99.4, 99.6, 150.4]).every((b) => Number.isInteger(b.deltaCents))).toBe(true)
+  })
+
   it('never goes below the minimum ratio', () => {
     expect(priceBars([10, 999])[0]?.ratio).toBe(0.18)
   })

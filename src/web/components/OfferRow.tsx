@@ -32,7 +32,7 @@ export function OfferRow({
   const amount = formatEuro(offer.pricePerBaseCents)
   const showBar = bar !== undefined && !cheapest
   const split = cheapest || showBar
-  const delta = showBar && Math.round(bar.deltaCents) > 0 ? `+${formatEuro(bar.deltaCents)}/${baseUnit}` : null
+  const deltaText = showBar && bar.deltaCents > 0 ? `${formatEuro(bar.deltaCents)}/${baseUnit}` : null
 
   const className = ['offer', cheapest && 'cheapest', chosen && 'chosen', storeIndex !== undefined && 'striped']
     .filter(Boolean)
@@ -52,10 +52,10 @@ export function OfferRow({
               <span className="num offer-amount">{amount}</span>
               <span className="offer-unit">{`/${baseUnit}`}</span>
             </span>
-            {delta && (
+            {deltaText && (
               <span className="offer-delta">
-                <span className="num">{delta}</span>
-                <span className="visually-hidden"> mais cara do que a mais barata</span>
+                <span className="num" aria-hidden="true">{`+${deltaText}`}</span>
+                <span className="visually-hidden">{`, ${deltaText} mais cara do que a mais barata`}</span>
               </span>
             )}
           </div>

@@ -547,6 +547,42 @@ describe('CompareScreen', () => {
       expect(hidden.classList.contains('visually-hidden')).toBe(true)
     })
 
+    it('o texto escondido da diferença não tem sinal de mais e vem separado do preço escondido', () => {
+      openCompare()
+
+      const row = rowOf('Lidl')
+      const hidden = within(row).getByText('mais cara do que a mais barata', { exact: false })
+      expect(hidden.textContent).toBe(', 0,91 €/kg mais cara do que a mais barata')
+      expect(hidden.textContent).not.toContain('+')
+      expect(within(row).getByText('+0,91 €/kg').closest('[aria-hidden="true"]')).not.toBeNull()
+    })
+
+    it('com preços por unidade fracionários, a diferença sai dos preços mostrados', () => {
+      server.offers = [
+        { ...base, id: 'o1', brand: 'Alfa', pricePerBaseCents: 99.5 },
+        { ...base, id: 'o2', brand: 'Beta', storeId: 's2', pricePerBaseCents: 100.4 },
+      ]
+      openCompare()
+
+      const row = rowOf('Beta')
+      expect(row.querySelector('.offer-amount')?.textContent).toBe('1,00 €')
+      expect(rowOf('Alfa').querySelector('.offer-amount')?.textContent).toBe('1,00 €')
+      expect(deltaTexts()).toEqual([])
+      expect(row.querySelector('.offer-delta')).toBeNull()
+    })
+
+    it('com preços fracionários que arredondam para cêntimos diferentes mostra a diferença dos preços mostrados', () => {
+      server.offers = [
+        { ...base, id: 'o1', brand: 'Alfa', pricePerBaseCents: 99.4 },
+        { ...base, id: 'o2', brand: 'Beta', storeId: 's2', pricePerBaseCents: 99.6 },
+      ]
+      openCompare()
+
+      expect(rowOf('Alfa').querySelector('.offer-amount')?.textContent).toBe('0,99 €')
+      expect(rowOf('Beta').querySelector('.offer-amount')?.textContent).toBe('1,00 €')
+      expect(deltaTexts()).toEqual(['+0,01 €/kg'])
+    })
+
     it('a barra é decorativa e a largura vem de --ratio', () => {
       openCompare()
 
