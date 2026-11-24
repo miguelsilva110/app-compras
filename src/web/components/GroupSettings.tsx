@@ -6,7 +6,8 @@ import { useWrite } from '../useWrite'
 
 type Member = { userId: string; name: string; email: string; role: 'owner' | 'member' }
 type Invite = { id: string; email: string; createdAt: string }
-type GroupInfo = { role: 'owner' | 'member'; me: string; members: Member[]; invites: Invite[] }
+type Received = { id: string; groupName: string; ownerName: string }
+type GroupInfo = { role: 'owner' | 'member'; me: string; members: Member[]; invites: Invite[]; received?: Received[] }
 
 type Props = { onSignedOut: () => void }
 
@@ -75,10 +76,35 @@ export function GroupSettings({ onSignedOut }: Props) {
   }
   if (!info) return null
   const owner = info.role === 'owner'
+  const received = info.received ?? []
 
   return (
     <>
       <h2>Grupo</h2>
+      {received.length > 0 && (
+        <ul className="rows">
+          {received.map((item) => (
+            <li key={item.id} className="row">
+              <span className="row-name">
+                {item.ownerName} convidou-te para o grupo. <span className="muted">Se aceitares, passas a ver os dados dele em vez dos teus (ficam guardados, e podes sair do grupo).</span>
+              </span>
+              <div className="actions">
+                <button
+                  type="button"
+                  className="button primary"
+                  disabled={busy}
+                  onClick={() => void run(async () => { await send('POST', `/api/group/invitations/${item.id}/accept`, {})(); await reload() })}
+                >
+                  Aceitar
+                </button>
+                <button type="button" className="button" disabled={busy} onClick={() => void run(send('DELETE', `/api/group/invitations/${item.id}`))}>
+                  Recusar
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="muted">Quem está no grupo vê e edita os mesmos produtos, lojas e lista.</p>
       {error && (
         <p className="error" role="alert">
@@ -162,7 +188,7 @@ export function GroupSettings({ onSignedOut }: Props) {
             </button>
           </form>
           <p className="muted hint">
-            A app não envia emails: avisa a pessoa tu. Ela entra com a conta Google desse email e passa a ver este grupo, em vez do dela (que fica guardado). Tem de estar como utilizador de teste na consola Google.
+            A app não envia emails: avisa a pessoa tu. Ela entra com a conta Google desse email e vê o convite em Definições. Ao aceitar, passa a ver este grupo, em vez do dela (que fica guardado). Tem de estar como utilizador de teste na consola Google.
           </p>
         </>
       ) : leaving ? (

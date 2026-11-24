@@ -9,6 +9,7 @@ type GroupInfo = {
   me: string
   members: { userId: string; email: string; role: string }[]
   invites: { id: string; email: string }[]
+  received: { id: string; ownerName: string }[]
 }
 
 const json = async <T>(res: Response) => (await res.json()) as T
@@ -16,6 +17,10 @@ const group = async (c: Client) => json<GroupInfo>(await c.get('/api/group'))
 const snapshot = async (c: Client) => json<Snapshot>(await c.get('/api/snapshot'))
 const product = async (c: Client, name: string) => json<Product>(await c.post('/api/products', { name, kind: 'weight' }))
 const invite = (c: Client, email: string) => c.post('/api/group/invites', { email })
+const accept = async (c: Client) => {
+  const [first] = (await group(c)).received
+  return c.post(`/api/group/invitations/${first!.id}/accept`, {})
+}
 const count = async (sql: string) => (await env.DB.prepare(sql).first<{ n: number }>())?.n
 
 beforeAll(applyMigrations)
@@ -38,18 +43,24 @@ describe('grupo: convites', () => {
     expect((await invite(a, 'Convidado@Example.com')).status).toBe(201)
     const c = clientFor(await createSession(USER_C))
 
+    expect((await group(c)).role).toBe('owner')
+    expect((await snapshot(c)).products).toEqual([])
+    expect((await group(c)).received).toHaveLength(1)
+    expect((await accept(c)).status).toBe(200)
+
     expect((await snapshot(c)).products.map((p) => p.name)).toEqual(['Arroz'])
     expect((await group(c)).role).toBe('member')
     const info = await group(a)
     expect(info.invites).toEqual([])
     expect(info.members.map((m) => m.email).sort()).toEqual(['ana@example.com', 'convidado@example.com'])
-    expect(await count("SELECT COUNT(*) AS n FROM group_members WHERE user_id = (SELECT id FROM users WHERE email = 'convidado@example.com')")).toBe(1)
+    expect(await count("SELECT COUNT(*) AS n FROM group_members WHERE role = 'member' AND user_id = (SELECT id FROM users WHERE email = 'convidado@example.com')")).toBe(1)
   })
 
   it('os membros editam os mesmos dados e a escolha é uma só', async () => {
     const a = clientFor(await createSession(USER_A))
     await invite(a, USER_C.email)
     const c = clientFor(await createSession(USER_C))
+    await accept(c)
 
     const rice = await product(c, 'Arroz')
     expect((await snapshot(a)).products.map((p) => p.id)).toEqual([rice.id])
@@ -63,6 +74,7 @@ describe('grupo: convites', () => {
     const a = clientFor(await createSession(USER_A))
     await invite(a, USER_C.email)
     const c = clientFor(await createSession(USER_C))
+    await accept(c)
     const ownerId = (await group(a)).me
 
     expect((await invite(c, 'x@example.com')).status).toBe(403)
@@ -91,12 +103,27 @@ describe('grupo: convites', () => {
   })
 })
 
+describe('grupo: aceitar e recusar', () => {
+  it('só o convidado aceita ou recusa o seu convite; recusar mantém o acesso próprio', async () => {
+    const a = clientFor(await createSession(USER_A))
+    const b = clientFor(await createSession(USER_B))
+    await invite(a, USER_B.email)
+    const [received] = (await group(b)).received
+    expect((await a.post(`/api/group/invitations/${received!.id}/accept`, {})).status).toBe(404)
+    expect((await a.del(`/api/group/invitations/${received!.id}`)).status).toBe(404)
+    expect((await b.del(`/api/group/invitations/${received!.id}`)).status).toBe(200)
+    expect((await group(b)).received).toEqual([])
+    expect((await group(a)).invites).toEqual([])
+    expect((await group(b)).role).toBe('owner')
+  })
+})
+
 describe('grupo: remover e sair', () => {
   it('remover um convidado termina a sessão e impede novo login', async () => {
     const a = clientFor(await createSession(USER_A))
     await invite(a, USER_C.email)
-    const cSession = await createSession(USER_C)
-    const c = clientFor(cSession)
+    const c = clientFor(await createSession(USER_C))
+    await accept(c)
     const guest = (await group(a)).members.find((m) => m.email === USER_C.email)!
 
     expect((await a.del(`/api/group/members/${guest.userId}`)).status).toBe(200)
@@ -117,6 +144,7 @@ describe('grupo: remover e sair', () => {
     const a = clientFor(await createSession(USER_A))
     await invite(a, USER_C.email)
     const c = clientFor(await createSession(USER_C))
+    await accept(c)
 
     const res = await c.post('/api/group/leave', {})
     expect(await res.json()).toMatchObject({ ok: true, keepsAccess: false })
@@ -125,13 +153,14 @@ describe('grupo: remover e sair', () => {
 
   it('quem tem acesso próprio vê o grupo do dono depois de entrar de novo, e volta ao seu ao sair', async () => {
     const a = clientFor(await createSession(USER_A))
-    const bSession = await createSession(USER_B)
-    const b = clientFor(bSession)
+    const b = clientFor(await createSession(USER_B))
     await product(b, 'Do Maria')
     await product(a, 'Da Ana')
 
     await invite(a, USER_B.email)
     expect((await snapshot(b)).products.map((p) => p.name)).toEqual(['Do Maria'])
+    expect((await group(b)).received).toHaveLength(1)
+    await accept(b)
     const b2 = clientFor(await createSession(USER_B))
     expect((await snapshot(b2)).products.map((p) => p.name)).toEqual(['Da Ana'])
 
@@ -144,6 +173,7 @@ describe('grupo: remover e sair', () => {
     const a = clientFor(await createSession(USER_A))
     await invite(a, USER_C.email)
     const c = clientFor(await createSession(USER_C))
+    await accept(c)
     await product(c, 'Feijão')
     await c.post('/api/group/leave', {})
     expect((await snapshot(a)).products.map((p) => p.name)).toEqual(['Feijão'])

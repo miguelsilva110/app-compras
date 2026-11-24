@@ -75,13 +75,15 @@ export async function hasPendingInvite(db: Db, email: string): Promise<boolean> 
   return Boolean(row)
 }
 
-export async function acceptInvites(db: Db, userId: string, email: string): Promise<void> {
-  const invites = await db.select().from(groupInvites).where(eq(groupInvites.email, email.trim().toLowerCase()))
-  if (invites.length === 0) return
-  const now = new Date().toISOString()
-  const [first, ...rest] = invites.flatMap((invite) => [
-    db.insert(groupMembers).values({ groupId: invite.groupId, userId, role: 'member', joinedAt: now }).onConflictDoNothing(),
+export async function acceptInvite(db: Db, userId: string, email: string, inviteId: string): Promise<boolean> {
+  const [invite] = await db
+    .select()
+    .from(groupInvites)
+    .where(and(eq(groupInvites.id, inviteId), eq(groupInvites.email, email.trim().toLowerCase())))
+  if (!invite) return false
+  await db.batch([
+    db.insert(groupMembers).values({ groupId: invite.groupId, userId, role: 'member', joinedAt: new Date().toISOString() }).onConflictDoNothing(),
     db.delete(groupInvites).where(eq(groupInvites.id, invite.id)),
   ])
-  await db.batch([first!, ...rest])
+  return true
 }

@@ -47,6 +47,9 @@ export const stores = sqliteTable(
       .notNull()
       .references(() => groups.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
+    discountPercent: real('discount_percent'),
+    discountUntil: text('discount_until'),
+    discountNote: text('discount_note').notNull().default(''),
   },
   (t) => [index('stores_user_idx').on(t.userId), index('stores_group_idx').on(t.groupId)],
 )

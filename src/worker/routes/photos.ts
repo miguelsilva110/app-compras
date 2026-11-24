@@ -13,7 +13,8 @@ const photoInput = z.object({
     .string({ error: 'Imagem em falta.' })
     .min(1, 'Imagem em falta.')
     .max(MAX_PHOTO_CHARS, 'Imagem demasiado grande.')
-    .regex(/^[A-Za-z0-9+/]+={0,2}$/, 'Imagem inválida.'),
+    .regex(/^[A-Za-z0-9+/]+={0,2}$/, 'Imagem inválida.')
+    .refine((v) => v.length % 4 === 0, 'Imagem inválida.'),
 })
 
 export function photosRoutes() {
@@ -42,7 +43,7 @@ export function photosRoutes() {
     const binary = atob(row.data)
     const bytes = new Uint8Array(binary.length)
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-    return c.body(bytes, 200, { 'Content-Type': row.mime, 'Cache-Control': 'private, max-age=31536000, immutable' })
+    return c.body(bytes, 200, { 'Content-Type': row.mime, 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' })
   })
 
   routes.delete('/:id/photo', async (c) => {

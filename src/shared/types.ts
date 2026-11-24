@@ -12,7 +12,9 @@ export type Nutrition = {
   salt?: number
 }
 
-export type Store = { id: string; name: string }
+export type StoreDiscount = { percent: number; until: string | null; note: string }
+
+export type Store = { id: string; name: string; discount?: StoreDiscount }
 
 export type Category = { id: string; name: string; emoji: string | null }
 
@@ -79,4 +81,15 @@ export type PurchaseTrip = {
   totalCents: number
   unpricedCount: number
   items: PurchaseItem[]
+}
+
+export type SpendLine = { name: string; totalCents: number }
+
+export type MonthSummary = {
+  month: string
+  totalCents: number
+  unpricedCount: number
+  tripCount: number
+  byCategory: SpendLine[]
+  byStore: SpendLine[]
 }

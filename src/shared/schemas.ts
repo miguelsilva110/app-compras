@@ -114,3 +114,30 @@ export const listItemInput = z.object({
     .max(MAX_PACK_QTY, 'A quantidade não pode exceder 1.000.000.'),
   bought: z.boolean({ error: 'Valor inválido.' }).optional(),
 })
+
+export const purchaseItemPatch = z.object({
+  storeId: id.nullable().optional(),
+  price: priceText.nullable().optional(),
+  qty: z
+    .number({ error: 'Quantidade inválida.' })
+    .positive('A quantidade tem de ser maior que zero.')
+    .max(MAX_PACK_QTY, 'A quantidade não pode exceder 1.000.000.')
+    .optional(),
+})
+
+export const restoreTripInput = z.object({ bought: z.boolean({ error: 'Valor inválido.' }).optional() })
+
+export const storeDiscountInput = z.object({
+  percent: z
+    .number({ error: 'Indique a percentagem.' })
+    .gt(0, 'A percentagem tem de ser maior que zero.')
+    .max(90, 'A percentagem não pode exceder 90.')
+    .nullable(),
+  until: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida.')
+    .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), 'Data inválida.')
+    .nullable()
+    .optional(),
+  note: z.string().trim().max(200, 'Use no máximo 200 caracteres.').optional(),
+})

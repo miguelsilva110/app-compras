@@ -321,6 +321,14 @@ describe('ListScreen: concluir compras', () => {
     expect((await screen.findByRole('status')).textContent).toBe('Compras guardadas')
   })
 
+  it('depois de concluir aparece Desfazer, que repõe a ida', async () => {
+    const fetchMock = mockFetch((method, path) => (path.includes('/restore') ? json({ ok: true, restored: 1, skipped: 0 }) : undefined))
+    renderList()
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir compras' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
+    await waitFor(() => expect(writes(fetchMock).at(-1)).toEqual({ method: 'POST', path: '/api/purchases/trips/t1/restore', body: { bought: true } }))
+  })
+
   it('o botão está desativado sem itens comprados e o antigo "Limpar comprados" não existe', () => {
     server.listItems = server.listItems.filter((item) => !item.bought)
     mockFetch()

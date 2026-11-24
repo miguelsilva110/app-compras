@@ -4,6 +4,8 @@ import { formatEuro, isUnitCompatible, normalizeBrand, parsePriceInput, pricePer
 import { UnauthorizedError, api } from '../api'
 import { THUMBNAIL_SIDE, photoToBase64, type PhotoData } from '../photo'
 import { useAppData } from '../appData'
+import { BarcodeField, type BarcodeProduct } from './BarcodeField'
+import { centsToText } from '../format'
 
 type Props = {
   product: Product
@@ -35,7 +37,6 @@ const QUALITY_VALUES = [1, 2, 3, 4, 5]
 
 const toNumber = (text: string) => Number(text.trim().replace(',', '.'))
 const numberToText = (value: number) => String(value).replace('.', ',')
-const centsToText = (cents: number) => `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`
 
 function initialMode(product: Product, offer?: Offer): Mode {
   if (!offer) return 'pack'
@@ -169,6 +170,41 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
     return body
   }
 
+  function applyExtracted(result: {
+    brand?: string
+    price?: string
+    packQty?: number | null
+    packUnit?: Unit | null
+    nutrition?: Nutrition | null
+  }): number {
+    let filled = 0
+    if (result.brand && !brand.trim()) {
+      setBrand(result.brand)
+      filled++
+    }
+    if (result.price) {
+      setPrice(result.price)
+      filled++
+    }
+    if (result.packQty != null && result.packUnit && units.includes(result.packUnit) && mode !== 'per_base') {
+      if (mode === 'unit') setMode('pack')
+      setQty(numberToText(result.packQty))
+      setUnit(result.packUnit)
+      filled++
+    }
+    if (result.nutrition && Object.keys(result.nutrition).length > 0) {
+      const next = { ...nutrition }
+      for (const { key } of NUTRITION_FIELDS) {
+        const value = result.nutrition[key]
+        if (value !== undefined) next[key] = numberToText(value)
+      }
+      setNutrition(next)
+      setDetailsOpen(true)
+      filled++
+    }
+    return filled
+  }
+
   async function readPhoto(file: File | undefined) {
     if (!file) return
     setReading(true)
@@ -187,31 +223,7 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
         packUnit?: Unit
         nutrition?: Nutrition
       }>('POST', '/api/ai/extract', photo, 60_000)
-      let filled = 0
-      if (result.brand && !brand.trim()) {
-        setBrand(result.brand)
-        filled++
-      }
-      if (result.price) {
-        setPrice(result.price)
-        filled++
-      }
-      if (result.packQty !== undefined && result.packUnit && units.includes(result.packUnit) && mode !== 'per_base') {
-        if (mode === 'unit') setMode('pack')
-        setQty(numberToText(result.packQty))
-        setUnit(result.packUnit)
-        filled++
-      }
-      if (result.nutrition && Object.keys(result.nutrition).length > 0) {
-        const next = { ...nutrition }
-        for (const { key } of NUTRITION_FIELDS) {
-          const value = result.nutrition[key]
-          if (value !== undefined) next[key] = numberToText(value)
-        }
-        setNutrition(next)
-        setDetailsOpen(true)
-        filled++
-      }
+      const filled = applyExtracted(result)
       setAiNote(filled > 0 ? 'Campos preenchidos pela IA. Confirme os valores antes de guardar.' : 'A IA não encontrou dados nesta foto.')
     } catch (error) {
       if (!(error instanceof UnauthorizedError)) setFailure(errorMessage(error))
@@ -268,6 +280,8 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
   return (
     <form className="form" onSubmit={(event) => void submit(event)} noValidate>
       <h2>{product.name}</h2>
+
+      <BarcodeField onFound={(found) => applyExtracted(found)} />
 
       <div className="field">
         <label className="button photo-button" htmlFor={id('photo')} aria-disabled={reading}>

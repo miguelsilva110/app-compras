@@ -1,11 +1,14 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { groupList, groupListByCategory } from '../../shared/compare'
+import { discountScenarios } from '../../shared/discount'
 import type { Product } from '../../shared/types'
 import { formatEuro } from '../../shared/units'
 import { useAppData } from '../appData'
+import { DiscountScenarios } from '../components/DiscountScenarios'
 import { AddToList } from '../components/AddToList'
 import { SuggestionsPanel } from '../components/SuggestionsPanel'
 import { ListItemRow, type ListEntry } from '../components/ListItemRow'
+import { centsToText } from '../format'
 import { storeColor } from '../storeColor'
 import { useWrite } from '../useWrite'
 
@@ -42,6 +45,13 @@ export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
   const [groupBy, setGroupByState] = useState<GroupBy>(readGroupBy)
   const [saved, setSaved] = useState<string | null>(null)
   const [suggesting, setSuggesting] = useState(false)
+  const [undoTrip, setUndoTrip] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!undoTrip) return
+    const timer = setTimeout(() => setUndoTrip(null), 15_000)
+    return () => clearTimeout(timer)
+  }, [undoTrip])
 
   const groups = groupList(snapshot, currentStoreId).map((group) => ({
     ...group,
@@ -67,9 +77,26 @@ export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
   const write = (action: () => Promise<unknown>) => {
     if (busy) return Promise.resolve(false)
     setSaved(null)
+    setUndoTrip(null)
     return run(async () => {
       await action()
     })
+  }
+
+  const confirmPrice = (entry: ListEntry) => {
+    const { offer } = entry
+    if (!offer || currentStoreId === null || offer.storeId !== currentStoreId) return undefined
+    return () =>
+      void write(() =>
+        mutate('POST', '/api/offers', {
+          productId: offer.productId,
+          storeId: offer.storeId,
+          brand: offer.brand,
+          priceMode: offer.priceMode,
+          price: centsToText(offer.priceCents),
+          ...(offer.priceMode === 'pack' && { packQty: offer.packQty, packUnit: offer.packUnit }),
+        }),
+      )
   }
 
   const addProduct = (product: Product) => write(() => mutate('POST', '/api/list', { productId: product.id, qty: 1 }))
@@ -128,6 +155,7 @@ export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
                     onQty={(qty) => void write(() => mutate('PATCH', `/api/list/${entry.item.id}`, { qty }))}
                     onRemove={() => void write(() => mutate('DELETE', `/api/list/${entry.item.id}`))}
                     onChooseOffer={() => onOpenProduct(entry.product.id)}
+                    onConfirmPrice={confirmPrice(entry)}
                   />
                 ))}
               </ul>
@@ -153,6 +181,7 @@ export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
                     onQty={(qty) => void write(() => mutate('PATCH', `/api/list/${entry.item.id}`, { qty }))}
                     onRemove={() => void write(() => mutate('DELETE', `/api/list/${entry.item.id}`))}
                     onChooseOffer={() => onOpenProduct(entry.product.id)}
+                    onConfirmPrice={confirmPrice(entry)}
                   />
                 ))}
               </ul>
@@ -162,9 +191,27 @@ export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
       )}
 
       {saved && (
-        <p className="success" role="status">
-          {saved}
-        </p>
+        <div className="undo-row">
+          <p className="success" role="status">
+            {saved}
+          </p>
+          {undoTrip && (
+            <button
+              type="button"
+              className="button"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await mutate('POST', `/api/purchases/trips/${undoTrip}/restore`, { bought: true })
+                  setUndoTrip(null)
+                  setSaved(null)
+                })
+              }
+            >
+              Desfazer
+            </button>
+          )}
+        </div>
       )}
 
       {entries.length > 0 && (
@@ -174,8 +221,9 @@ export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
           disabled={busy || !anyBought}
           onClick={() =>
             void write(async () => {
-              await mutate('POST', '/api/list/checkout', currentStoreId ? { storeId: currentStoreId } : {})
+              const result = await mutate<{ tripId: string }>('POST', '/api/list/checkout', currentStoreId ? { storeId: currentStoreId } : {})
               setSaved('Compras guardadas')
+              setUndoTrip(result?.tripId ?? null)
             })
           }
         >
@@ -192,6 +240,8 @@ export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
       )}
 
       <AddToList products={snapshot.products} listedIds={listedIds} onAdd={addProduct} />
+
+      <DiscountScenarios scenarios={discountScenarios(snapshot, currentStoreId)} />
 
       {total.priced + total.unpriced > 0 && (
         <footer className="list-footer">

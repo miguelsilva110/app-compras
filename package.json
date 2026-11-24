@@ -9,13 +9,15 @@
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "deploy": "npm run build && wrangler deploy",
-    "shots": "node scripts/shots.mjs"
+    "deploy": "sh scripts/deploy.sh",
+    "shots": "node scripts/shots.mjs",
+    "deploy:code": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.0",
     "@fontsource/barlow-semi-condensed": "^5.3.0",
     "arctic": "^3.7.0",
+    "barcode-detector": "^3.2.5",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.21",
     "idb": "^8.0.4",

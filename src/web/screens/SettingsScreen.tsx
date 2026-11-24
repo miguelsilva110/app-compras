@@ -4,6 +4,7 @@ import { useAppData } from '../appData'
 import { AiSettings } from '../components/AiSettings'
 import { CategoriesSettings } from '../components/CategoriesSettings'
 import { GroupSettings } from '../components/GroupSettings'
+import { StoreDiscount } from '../components/StoreDiscount'
 import { storeColor } from '../storeColor'
 
 type Props = { onSignedOut: () => void }
@@ -168,6 +169,7 @@ export function SettingsScreen({ onSignedOut }: Props) {
                     Apagar
                   </button>
                 </div>
+                <StoreDiscount store={store} />
               </>
             )}
           </li>

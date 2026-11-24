@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import type { groupList } from '../../shared/compare'
+import { staleLabel } from '../../shared/staleness'
 import { formatEuro } from '../../shared/units'
 import { BASE_LABELS, formatNumber, formatPackSize } from '../format'
 import { ProductIcon } from './ProductIcon'
@@ -13,11 +14,13 @@ type Props = {
   onRemove: () => void
   onChooseOffer: () => void
   storeName?: string | null
+  onConfirmPrice?: () => void
 }
 
-export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer, storeName }: Props) {
+export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer, storeName, onConfirmPrice }: Props) {
   const { item, product, offer } = entry
   const nameId = useId()
+  const stale = offer ? staleLabel(offer.updatedAt) : null
   const size = offer?.priceMode === 'pack' ? formatPackSize(offer) : null
 
   return (
@@ -40,6 +43,20 @@ export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer, s
           )}
         </span>
       </label>
+
+      {offer && stale && (
+        <p className="list-item-notice offer-stale">
+          <span>
+            <span aria-hidden="true">⚠ </span>
+            {stale}
+          </span>
+          {onConfirmPrice && (
+            <button type="button" className="button" onClick={onConfirmPrice} aria-label={`Confirmar preço de ${product.name}`}>
+              Confirmar preço
+            </button>
+          )}
+        </p>
+      )}
 
       {!offer && (
         <p className="list-item-notice">

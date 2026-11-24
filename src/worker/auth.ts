@@ -6,7 +6,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import type { Context, MiddlewareHandler } from 'hono'
 import { sessions, users } from './db/schema'
 import type { Env } from './env'
-import { acceptInvites, activeMembership, ensureGroup, hasPendingInvite, isGuestMember } from './groups'
+import { activeMembership, ensureGroup, hasPendingInvite, isGuestMember } from './groups'
 
 export type GoogleProfile = { email: string; name: string; emailVerified: boolean }
 
@@ -68,7 +68,7 @@ export const requireUser: MiddlewareHandler<AppBindings> = async (c, next) => {
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
       .where(and(eq(sessions.id, tokenHash), gt(sessions.expiresAt, Date.now())))
-    if (row && (isEmailAllowed(c.env.ALLOWED_EMAILS, row.email) || (await isGuestMember(db, row.id)))) {
+    if (row && (isEmailAllowed(c.env.ALLOWED_EMAILS, row.email) || (await isGuestMember(db, row.id)) || (await hasPendingInvite(db, row.email)))) {
       const membership = (await activeMembership(db, row.id)) ?? { groupId: (await ensureGroup(db, row.id)).groupId, role: 'owner' as const }
       c.set('user', row)
       c.set('groupId', membership.groupId)
@@ -134,7 +134,6 @@ export function authRoutes(deps: { exchangeGoogleCode: ExchangeGoogleCode }) {
     } else {
       await db.insert(users).values({ id: userId, email, name: profile.name })
     }
-    await acceptInvites(db, userId, email)
     if (!(await activeMembership(db, userId))) await ensureGroup(db, userId)
 
     const token = toBase64Url(crypto.getRandomValues(new Uint8Array(32)))
