@@ -36,7 +36,10 @@ export function groupList(snapshot: Snapshot, currentStoreId: string | null): Gr
     const product = productsById.get(item.productId)
     if (!product) continue
     const productOffers = snapshot.offers.filter((o) => o.productId === item.productId)
-    const offer = resolveChoice(choicesByProduct.get(item.productId), productOffers)
+    let offer = resolveChoice(choicesByProduct.get(item.productId), productOffers)
+    if (!offer && currentStoreId !== null) {
+      offer = compareOffers(productOffers.filter((o) => o.storeId === currentStoreId))[0] ?? null
+    }
     const storeId = offer && storesById.has(offer.storeId) ? offer.storeId : null
     const entries = byStore.get(storeId) ?? []
     entries.push({ item, product, offer: storeId === null ? null : offer })

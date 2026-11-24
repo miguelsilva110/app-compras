@@ -504,7 +504,7 @@ describe('CompareScreen', () => {
   it('a informação nutricional só aparece quando existe e começa fechada', () => {
     openCompare()
 
-    expect(screen.getAllByText('Nutrição')).toHaveLength(1)
+    expect(screen.getAllByText('Nutrição')).toHaveLength(2)
     const details = within(rowOf('Bom Sucesso')).getByText('Nutrição').closest('details') as HTMLDetailsElement
     expect(details.open).toBe(false)
     fireEvent.click(within(details).getByText('Nutrição'))
@@ -517,6 +517,18 @@ describe('CompareScreen', () => {
     expect(within(details).getByText('1,6 g')).toBeTruthy()
     expect(within(details).getByText('Hidratos de carbono')).toBeTruthy()
     expect(within(details).getByText('77,5 g')).toBeTruthy()
+  })
+
+  it('a vista Nutrição compara as ofertas lado a lado', () => {
+    openCompare()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nutrição' }))
+    const table = screen.getByRole('region', { name: 'Comparação de nutrição' })
+    expect(within(table).getByText('Energia (kcal)')).toBeTruthy()
+    expect(within(table).getByText('350')).toBeTruthy()
+    expect(within(table).getAllByText('–').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Preço' }))
+    expect(screen.queryByRole('region', { name: 'Comparação de nutrição' })).toBeNull()
   })
 
   describe('barras de preço', () => {

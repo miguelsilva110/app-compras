@@ -429,20 +429,21 @@ describe('ListScreen: total estimado', () => {
     expect(screen.getByText('Total estimado: 3,37 €')).toBeTruthy()
   })
 
-  it('é omitido se algum item por comprar não tem oferta escolhida', () => {
+  it('inclui só os itens com preço e avisa dos que ficam de fora', () => {
     mockFetch()
     renderList()
 
-    expect(screen.queryByText(/Total estimado/)).toBeNull()
+    expect(screen.getByText(/sem preço de embalagem, não incluídos/)).toBeTruthy()
+    expect(screen.getByText(/^Total \(\d+ com preço\)$/)).toBeTruthy()
   })
 
-  it('é omitido se algum item por comprar tem preço só por kg/L', () => {
+  it('não conta itens com preço só por kg/L', () => {
     server.listItems = server.listItems.filter((item) => item.id !== 'i3')
     server.offers = server.offers.map((o) => (o.id === 'o1' ? { ...o, priceMode: 'per_base' as const, packQty: null, packUnit: null } : o))
     mockFetch()
     renderList()
 
-    expect(screen.queryByText(/Total estimado/)).toBeNull()
+    expect(screen.getByText(/sem preço de embalagem, não incluídos/)).toBeTruthy()
   })
 
   it('ignora os itens comprados e é omitido quando tudo está comprado', () => {

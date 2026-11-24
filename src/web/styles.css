@@ -2,14 +2,14 @@
   color-scheme: light dark;
 
   /* Palette: shelf label. Yellow (--label) is reserved for "Mais barata" and "Escolhida". */
-  --paper: #eef1ec;
-  --surface: #f8faf6;
-  --ink: #17211b;
-  --muted: #4a5750;
-  --border: #76827b;
-  --rule: #cbd2cb;
+  --paper: #f2f4f9;
+  --surface: #ffffff;
+  --ink: #111827;
+  --muted: #4b5563;
+  --border: #707a8c;
+  --rule: #d4d9e3;
   --label: #ffd400;
-  --label-ink: #17211b;
+  --label-ink: #111827;
   --saving: #1f7a4d;
   --warn: #c23b22;
   --focus: #0a58ca;
@@ -35,8 +35,8 @@
   /* Names already used by the screens, pointed at the palette. */
   --bg: var(--paper);
   --text: var(--ink);
-  --accent: var(--ink);
-  --accent-text: var(--paper);
+  --accent: #2352d8;
+  --accent-text: #ffffff;
   --danger: var(--warn);
   --danger-text: #ffffff;
   --tabbar-height: max(64px, 3.25rem);
@@ -50,15 +50,17 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #101713;
-    --surface: #19231d;
-    --ink: #eef1ec;
-    --muted: #a5b2aa;
-    --border: #6b7870;
-    --rule: #2f3b34;
+    --paper: #0e1116;
+    --surface: #171b22;
+    --ink: #eef1f6;
+    --muted: #a3abb9;
+    --border: #6b7585;
+    --rule: #2a303b;
     --saving: #4cc38a;
     --warn: #ff8a73;
     --focus: #8ab4ff;
+    --accent: #7aa2ff;
+    --accent-text: #0e1116;
 
     --store-0: #5b8def;
     --store-1: #38bdd6;
@@ -69,7 +71,7 @@
     --store-6: #c49a72;
     --store-7: #5bb0f2;
 
-    --danger-text: #17211b;
+    --danger-text: #111827;
   }
 }
 
@@ -249,9 +251,9 @@ html:has(.list-footer) {
 }
 
 .button.primary {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
 
 .button.danger {
@@ -266,7 +268,7 @@ html:has(.list-footer) {
   }
 
   .button.primary:not(:disabled):hover {
-    background: color-mix(in srgb, var(--ink) 82%, var(--paper));
+    background: color-mix(in srgb, var(--accent) 85%, var(--ink));
   }
 
   .button.danger:not(:disabled):hover {
@@ -400,7 +402,7 @@ input {
   background: var(--paper);
   color: var(--ink);
   font-weight: 600;
-  box-shadow: inset 0 4px 0 var(--ink);
+  box-shadow: inset 0 4px 0 var(--accent);
 }
 
 select,
@@ -1098,4 +1100,49 @@ input[type='search'] {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.group-subtotal {
+  margin: 0.25rem 0 0.5rem;
+  text-align: right;
+}
+
+.list-total-note {
+  margin: 0.25rem 0 0;
+  font-size: 1rem;
+}
+
+.nutrition-compare {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.nutrition-compare table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.nutrition-compare th,
+.nutrition-compare td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  vertical-align: bottom;
+}
+
+.nutrition-compare thead th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nutrition-compare thead th span {
+  display: block;
+}
+
+.nutrition-compare tbody th {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  text-align: left;
+  font-weight: 400;
 }

@@ -2,17 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { compareOffers, resolveChoice } from '../../shared/compare'
 import { normalizeBrand } from '../../shared/units'
 import { useAppData } from '../appData'
+import { NutritionCompare } from '../components/NutritionCompare'
 import { OfferRow } from '../components/OfferRow'
 import { ProductSearchList } from '../components/ProductSearchList'
 import { priceBars } from '../priceBars'
 import { storeColor } from '../storeColor'
 
 type Mode = 'any' | 'same'
+type View = 'price' | 'nutrition'
 
 export function CompareScreen() {
   const { snapshot } = useAppData()
   const [productId, setProductId] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>('any')
+  const [view, setView] = useState<View>('price')
   const [pickedBrand, setPickedBrand] = useState<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const wasSelected = useRef(false)
@@ -79,6 +82,15 @@ export function CompareScreen() {
         <p className="empty">Ainda sem ofertas</p>
       ) : (
         <>
+          <div className="segmented" role="group" aria-label="O que comparar">
+            <button type="button" aria-pressed={view === 'price'} onClick={() => setView('price')}>
+              Preço
+            </button>
+            <button type="button" aria-pressed={view === 'nutrition'} onClick={() => setView('nutrition')}>
+              Nutrição
+            </button>
+          </div>
+
           <div className="segmented" role="group" aria-label="Que ofertas comparar">
             <button type="button" aria-pressed={mode === 'any'} onClick={() => setMode('any')}>
               Qualquer marca
@@ -105,6 +117,9 @@ export function CompareScreen() {
             </div>
           )}
 
+          {view === 'nutrition' ? (
+            <NutritionCompare offers={offers} storeName={storeName} />
+          ) : (
           <ul className="offers" aria-label="Ofertas">
             {offers.map((offer, index) => (
               <OfferRow
@@ -119,6 +134,7 @@ export function CompareScreen() {
               />
             ))}
           </ul>
+          )}
         </>
       )}
     </section>
