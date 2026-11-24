@@ -104,3 +104,13 @@ export const listItems = sqliteTable(
   },
   (t) => [index('list_items_user_idx').on(t.userId)],
 )
+
+export const aiSettings = sqliteTable('ai_settings', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  provider: text('provider', { enum: ['gemini', 'anthropic', 'openai'] }).$type<'gemini' | 'anthropic' | 'openai'>().notNull(),
+  model: text('model').notNull(),
+  keyCipher: text('key_cipher').notNull(),
+  keyIv: text('key_iv').notNull(),
+})

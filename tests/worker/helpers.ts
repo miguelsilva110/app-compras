@@ -1,7 +1,8 @@
 import { env } from 'cloudflare:workers'
 import { drizzle } from 'drizzle-orm/d1'
 import migrationSql from '../../migrations/0000_init.sql?raw'
-import { choices, listItems, offers, products, sessions, stores, users } from '../../src/worker/db/schema'
+import aiMigrationSql from '../../migrations/0001_ai_settings.sql?raw'
+import { aiSettings, choices, listItems, offers, products, sessions, stores, users } from '../../src/worker/db/schema'
 import { createApp } from '../../src/worker/index'
 import type { GoogleProfile } from '../../src/worker/auth'
 
@@ -25,7 +26,8 @@ function cookiesFrom(res: Response): Record<string, string> {
 }
 
 export async function applyMigrations() {
-  const statements = migrationSql
+  const statements = [migrationSql, aiMigrationSql]
+    .join('--> statement-breakpoint')
     .split('--> statement-breakpoint')
     .map((s) => s.trim())
     .filter(Boolean)
@@ -35,6 +37,7 @@ export async function applyMigrations() {
 }
 
 export async function resetDatabase() {
+  await db.delete(aiSettings)
   await db.delete(listItems)
   await db.delete(choices)
   await db.delete(offers)

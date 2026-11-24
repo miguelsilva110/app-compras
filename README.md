@@ -142,3 +142,16 @@ Abrir o URL do Worker no telemóvel e confirmar, por ordem:
 ## Privacidade e IA
 
 A fase de IA ainda não foi construída. Esta versão não envia dados da aplicação para nenhum serviço de IA. Os dados (lojas, produtos, ofertas, lista) ficam na base D1 da sua conta Cloudflare e numa cópia local no telemóvel; a Google só recebe o pedido de início de sessão.
+
+
+## Fase 2: IA para ler fotos
+
+1. Gera o segredo que cifra as chaves de IA e guarda-o:
+   - Local: `openssl rand -base64 32` e põe o resultado em `AI_KEY_SECRET` no `.dev.vars`.
+   - Produção: `npx wrangler secret put AI_KEY_SECRET`.
+   Se o perderes, as chaves guardadas deixam de ser legíveis e voltas a introduzi-las.
+2. Aplica a migração: `npx wrangler d1 migrations apply app-compras --local` (e `--remote` em produção).
+3. Em Definições, escolhe o fornecedor (Gemini, Claude ou GPT), o modelo e cola a chave da API. A chave nunca volta ao telemóvel.
+4. No formulário de oferta, "Preencher com foto (IA)" abre a câmara, lê a foto e preenche marca, preço, tamanho e nutrição. Confirma sempre os valores antes de guardar.
+
+A foto é reduzida no telemóvel (1280 px, JPEG) e enviada ao fornecedor que escolheste. Os nomes de modelo por omissão podem ficar desatualizados: se o fornecedor os recusar, escreve outro em Definições.

@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
 import { UnauthorizedError, api } from '../api'
 import { useAppData } from '../appData'
+import { AiSettings } from '../components/AiSettings'
 import { storeColor } from '../storeColor'
 
 type Props = { onSignedOut: () => void }
@@ -187,6 +188,8 @@ export function SettingsScreen({ onSignedOut }: Props) {
           Adicionar loja
         </button>
       </form>
+
+      <AiSettings onSignedOut={onSignedOut} />
 
       <h2>Conta</h2>
       {email && (

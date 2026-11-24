@@ -1,7 +1,8 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import type { Nutrition, Offer, Product, Unit, UnitKind } from '../../shared/types'
 import { formatEuro, isUnitCompatible, normalizeBrand, parsePriceInput, pricePerBase, toBaseQty } from '../../shared/units'
-import { UnauthorizedError } from '../api'
+import { UnauthorizedError, api } from '../api'
+import { photoToBase64 } from '../photo'
 import { useAppData } from '../appData'
 
 type Props = {
@@ -82,6 +83,8 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
   const [failure, setFailure] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const submitting = useRef(false)
+  const [reading, setReading] = useState(false)
+  const [aiNote, setAiNote] = useState<string | null>(null)
 
   const brands: string[] = []
   const seen = new Set<string>()
@@ -164,6 +167,53 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
     return body
   }
 
+  async function readPhoto(file: File | undefined) {
+    if (!file) return
+    setReading(true)
+    setAiNote(null)
+    setFailure(null)
+    try {
+      const photo = await photoToBase64(file)
+      const result = await api.send<{
+        brand?: string
+        price?: string
+        packQty?: number
+        packUnit?: Unit
+        nutrition?: Nutrition
+      }>('POST', '/api/ai/extract', photo, 60_000)
+      let filled = 0
+      if (result.brand && !brand.trim()) {
+        setBrand(result.brand)
+        filled++
+      }
+      if (result.price) {
+        setPrice(result.price)
+        filled++
+      }
+      if (result.packQty !== undefined && result.packUnit && units.includes(result.packUnit) && mode !== 'per_base') {
+        if (mode === 'unit') setMode('pack')
+        setQty(numberToText(result.packQty))
+        setUnit(result.packUnit)
+        filled++
+      }
+      if (result.nutrition && Object.keys(result.nutrition).length > 0) {
+        const next = { ...nutrition }
+        for (const { key } of NUTRITION_FIELDS) {
+          const value = result.nutrition[key]
+          if (value !== undefined) next[key] = numberToText(value)
+        }
+        setNutrition(next)
+        setDetailsOpen(true)
+        filled++
+      }
+      setAiNote(filled > 0 ? 'Campos preenchidos pela IA. Confirme os valores antes de guardar.' : 'A IA não encontrou dados nesta foto.')
+    } catch (error) {
+      if (!(error instanceof UnauthorizedError)) setFailure(errorMessage(error))
+    } finally {
+      setReading(false)
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (submitting.current) return
@@ -205,6 +255,30 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
   return (
     <form className="form" onSubmit={(event) => void submit(event)} noValidate>
       <h2>{product.name}</h2>
+
+      <div className="field">
+        <label className="button photo-button" htmlFor={id('photo')} aria-disabled={reading}>
+          {reading ? 'A ler a foto…' : 'Preencher com foto (IA)'}
+        </label>
+        <input
+          id={id('photo')}
+          className="visually-hidden"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          disabled={reading}
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            void readPhoto(file)
+          }}
+        />
+        {aiNote && (
+          <p className="notice" role="status">
+            {aiNote}
+          </p>
+        )}
+      </div>
 
       <div className="field">
         <label htmlFor={id('store')}>Loja</label>

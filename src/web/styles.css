@@ -1146,3 +1146,13 @@ input[type='search'] {
   text-align: left;
   font-weight: 400;
 }
+
+.photo-button {
+  width: 100%;
+}
+
+input:focus-visible + .photo-button,
+.photo-button:has(+ input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

@@ -22,6 +22,7 @@ export default defineConfig({
                 GOOGLE_CLIENT_SECRET: 'test-client-secret',
                 ALLOWED_EMAILS: 'ana@example.com, Maria@Example.com ,,',
                 APP_URL: 'http://localhost:8787',
+                AI_KEY_SECRET: 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=',
               },
             },
           }),
