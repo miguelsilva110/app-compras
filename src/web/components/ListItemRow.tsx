@@ -30,8 +30,8 @@ export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer }:
             <span className="list-item-offer">
               {offer.brand && <span>{offer.brand}</span>}
               {size && <span>{size}</span>}
-              {size && <span>{formatEuro(offer.priceCents)}</span>}
-              <span>{`${formatEuro(offer.pricePerBaseCents)}/${BASE_LABELS[product.kind]}`}</span>
+              {size && <span className="num">{formatEuro(offer.priceCents)}</span>}
+              <span className="num">{`${formatEuro(offer.pricePerBaseCents)}/${BASE_LABELS[product.kind]}`}</span>
             </span>
           )}
         </span>

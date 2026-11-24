@@ -333,7 +333,7 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
         ) : (
           <>
             <span className="muted">Preço por {baseLabel}: </span>
-            <strong>{`${formatEuro(perBaseCents)}/${baseLabel}`}</strong>
+            <strong className="num">{`${formatEuro(perBaseCents)}/${baseLabel}`}</strong>
           </>
         )}
       </p>

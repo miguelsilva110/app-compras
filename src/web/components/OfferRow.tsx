@@ -39,7 +39,7 @@ export function OfferRow({ offer, storeName, kind, cheapest = false, chosen = fa
         {offer.priceMode === 'pack' && size && (
           <>
             <span>{size}</span>
-            <span>{formatEuro(offer.priceCents)}</span>
+            <span className="num">{formatEuro(offer.priceCents)}</span>
           </>
         )}
         {offer.quality !== null && (
