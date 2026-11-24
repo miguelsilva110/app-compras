@@ -22,6 +22,7 @@ export type Product = {
   kind: UnitKind
   categoryId: string | null
   emoji: string | null
+  photoVersion?: string | null
 }
 
 export type Offer = {

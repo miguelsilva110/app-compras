@@ -5,7 +5,7 @@ import { normalizeName } from '../../shared/names'
 import { productInput } from '../../shared/schemas'
 import type { Product } from '../../shared/types'
 import type { AppBindings } from '../auth'
-import { choices, listItems, offers, priceHistory, products, purchases } from '../db/schema'
+import { choices, listItems, offers, priceHistory, productPhotos, products, purchases } from '../db/schema'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { Db } from './http'
 import { assertCategoryInGroup } from './categories'
@@ -81,7 +81,8 @@ export function productsRoutes() {
         categoryId: products.categoryId,
         emoji: products.emoji,
       })
-    return c.json(row satisfies Product | undefined)
+    if (!row) fail(NOT_FOUND.status, NOT_FOUND.message)
+    return c.json(row satisfies Product)
   })
 
   routes.post('/:id/merge', async (c) => {
@@ -151,6 +152,10 @@ export function productsRoutes() {
     if (combined && keeper) {
       ops.push(db.update(listItems).set({ qty: keeper.qty, bought: keeper.bought }).where(eq(listItems.id, keeper.id)))
     }
+
+    const [srcPhoto] = await db.select({ id: productPhotos.productId }).from(productPhotos).where(eq(productPhotos.productId, source.id))
+    const [dstPhoto] = await db.select({ id: productPhotos.productId }).from(productPhotos).where(eq(productPhotos.productId, target.id))
+    if (srcPhoto && !dstPhoto) ops.push(db.update(productPhotos).set({ productId: target.id }).where(eq(productPhotos.productId, source.id)))
 
     ops.push(
       db.update(purchases).set({ productId: target.id }).where(and(eq(purchases.groupId, groupId), eq(purchases.productId, source.id))),

@@ -207,3 +207,15 @@ export const purchases = sqliteTable(
   },
   (t) => [index('purchases_group_bought_idx').on(t.groupId, t.boughtAt), index('purchases_trip_idx').on(t.tripId)],
 )
+
+export const productPhotos = sqliteTable('product_photos', {
+  productId: text('product_id')
+    .primaryKey()
+    .references(() => products.id, { onDelete: 'cascade' }),
+  groupId: text('group_id')
+    .notNull()
+    .references(() => groups.id, { onDelete: 'cascade' }),
+  mime: text('mime', { enum: ['image/jpeg', 'image/webp'] }).$type<'image/jpeg' | 'image/webp'>().notNull(),
+  data: text('data').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
