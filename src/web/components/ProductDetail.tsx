@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 're
 import { compareOffers, resolveChoice } from '../../shared/compare'
 import type { Offer, Product } from '../../shared/types'
 import { useAppData } from '../appData'
+import { storeColor } from '../storeColor'
 import { useWrite } from '../useWrite'
 import { OfferActions } from './OfferActions'
 import { OfferForm } from './OfferForm'
@@ -100,7 +101,7 @@ export function ProductDetail({ product, onBack }: Props) {
   return (
     <section className="screen">
       <button type="button" className="button back" onClick={onBack}>
-        <span aria-hidden="true">← </span>Voltar aos produtos
+        Voltar aos produtos
       </button>
       <h1 ref={headingRef} tabIndex={-1}>
         {product.name}
@@ -213,6 +214,7 @@ export function ProductDetail({ product, onBack }: Props) {
                   kind={product.kind}
                   chosen={offer.id === chosenId}
                   titleId={titleId}
+                  storeIndex={storeColor(offer.storeId).index}
                 >
                   <OfferActions
                     label={label}

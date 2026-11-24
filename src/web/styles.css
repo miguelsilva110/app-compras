@@ -39,9 +39,8 @@
   --accent-text: var(--paper);
   --danger: var(--warn);
   --danger-text: #ffffff;
-  --banner-bg: #dde3db;
-  --banner-text: var(--ink);
   --tabbar-height: 64px;
+  --select-bar: 56px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -66,7 +65,6 @@
     --store-7: #5bb0f2;
 
     --danger-text: #17211b;
-    --banner-bg: #26302a;
   }
 }
 
@@ -153,10 +151,11 @@ p {
 .banner {
   margin: 0;
   padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
-  background: var(--banner-bg);
-  color: var(--banner-text);
+  background: var(--ink);
+  color: var(--paper);
   text-align: center;
-  font-size: 0.9375rem;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .banner + .content {
@@ -176,9 +175,30 @@ p {
     calc(1.5rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
 }
 
+.login {
+  justify-content: flex-end;
+  padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+}
+
+.login-title {
+  margin: 0 0 1rem;
+  font-family: var(--font-num);
+  font-size: clamp(4rem, 24vw, 7rem);
+  font-weight: 800;
+  line-height: 0.9;
+}
+
+.login-lead {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
 .login .button {
   align-self: stretch;
+  min-height: 56px;
   margin-top: 0.75rem;
+  font-size: 1.125rem;
 }
 
 .button {
@@ -239,7 +259,7 @@ input {
   min-height: 44px;
   width: 100%;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
@@ -260,6 +280,11 @@ input {
   gap: 0.5rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--rule);
+}
+
+.store-row {
+  padding-left: 0.75rem;
+  border-left: 0.5rem solid var(--store, var(--border));
 }
 
 .row-name {
@@ -292,13 +317,15 @@ input {
 
 .error {
   padding: 0.75rem;
-  border: 1px solid var(--danger);
+  border: 2px solid var(--danger);
   border-radius: var(--radius-label);
   color: var(--danger);
+  font-weight: 600;
 }
 
 .tabbar {
   position: fixed;
+  z-index: 10;
   left: 0;
   right: 0;
   bottom: 0;
@@ -319,19 +346,22 @@ input {
   gap: 2px;
   min-height: var(--tabbar-height);
   min-width: 44px;
-  padding: 6px 4px;
+  padding: 6px 2px;
   border: 0;
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.1;
   cursor: pointer;
 }
 
 .tab[aria-current='page'] {
+  background: var(--paper);
   color: var(--ink);
-  box-shadow: inset 0 3px 0 var(--accent);
+  font-weight: 600;
+  box-shadow: inset 0 4px 0 var(--ink);
 }
 
 select,
@@ -339,7 +369,7 @@ textarea {
   width: 100%;
   min-height: 44px;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
@@ -380,6 +410,8 @@ legend {
 
 .field-error {
   margin: 0;
+  padding-left: 0.5rem;
+  border-left: 3px solid var(--danger);
   color: var(--danger);
   font-weight: 600;
 }
@@ -400,8 +432,17 @@ legend {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 44px;
+  min-height: 48px;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
   cursor: pointer;
+}
+
+.choice:has(input:checked) {
+  border-color: var(--ink);
+  font-weight: 600;
 }
 
 .choice input {
@@ -414,21 +455,31 @@ legend {
 }
 
 .unit-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
   margin: 0;
-  min-height: 1.45em;
+  min-height: 2rem;
+  line-height: 1.2;
+}
+
+.unit-price .num {
+  font-size: 1.5rem;
 }
 
 .quality-buttons {
-  display: flex;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-control);
+  overflow: hidden;
 }
 
 .quality-button {
-  flex: 1;
   min-width: 44px;
   min-height: 44px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  border: 0;
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -436,15 +487,18 @@ legend {
   cursor: pointer;
 }
 
+.quality-button + .quality-button {
+  border-left: 2px solid var(--border);
+}
+
 .quality-button[aria-pressed='true'] {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-text);
 }
 
 .hint {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .details > summary {
@@ -463,13 +517,15 @@ legend {
   margin: 0;
   padding: 0.75rem;
   border: 1px solid var(--border);
+  border-left: 0.25rem solid var(--ink);
   border-radius: var(--radius-label);
+  background: var(--surface);
 }
 
 .success {
   margin: 0;
   padding: 0.75rem;
-  border: 1px solid var(--saving);
+  border: 2px solid var(--saving);
   border-radius: var(--radius-label);
   color: var(--saving);
   font-weight: 600;
@@ -500,7 +556,7 @@ legend {
 .form-panel {
   margin-bottom: 1rem;
   padding: 1rem;
-  border: 1px solid var(--border);
+  border: 2px solid var(--ink);
   border-radius: var(--radius-label);
   background: var(--surface);
 }
@@ -524,8 +580,15 @@ legend {
   background: transparent;
   color: var(--text);
   font: inherit;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
+}
+
+@media (hover: hover) {
+  .product-button:hover {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
 }
 
 .offers {
@@ -660,6 +723,7 @@ legend {
 
 .offer.cheapest.striped {
   border-left-color: var(--store);
+  box-shadow: inset 0.1875rem 0 0 var(--label-ink);
 }
 
 .offer.cheapest .offer-head {
@@ -748,7 +812,7 @@ legend {
   display: grid;
   grid-template-columns: 1fr 1fr;
   margin: 0.75rem 0;
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
   border-radius: var(--radius-control);
   overflow: hidden;
 }
@@ -765,7 +829,7 @@ legend {
 }
 
 .segmented button + button {
-  border-left: 1px solid var(--border);
+  border-left: 2px solid var(--border);
 }
 
 .segmented button[aria-pressed='true'] {
@@ -783,11 +847,43 @@ input[type='search'] {
 }
 
 .store-select {
-  margin-bottom: 1rem;
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 3;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  height: var(--select-bar);
+  margin: 0;
+  padding: 6px 0;
+  background: var(--paper);
+  box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--paper);
+}
+
+.store-select > label {
+  flex: none;
+  white-space: nowrap;
+}
+
+.store-select select {
+  flex: 1;
+  width: auto;
+  min-width: 0;
 }
 
 .list-group h2 {
-  margin-top: 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0.375rem 0.75rem;
+  border-left: 0.5rem solid var(--store, var(--border));
+  background: var(--surface);
+  line-height: 1.2;
+}
+
+.list-group.here h2 {
+  position: sticky;
+  top: calc(var(--select-bar) + env(safe-area-inset-top, 0px));
+  z-index: 2;
+  border-bottom: 2px solid var(--ink);
 }
 
 .list-items {
@@ -795,8 +891,9 @@ input[type='search'] {
 }
 
 .list-item {
-  padding: 0.25rem 0 0.5rem;
+  padding: 0.25rem 0 0.5rem 0.75rem;
   border-bottom: 1px solid var(--rule);
+  border-left: 0.5rem solid var(--store, var(--border));
 }
 
 .list-item-main {
@@ -825,6 +922,7 @@ input[type='search'] {
 }
 
 .list-item-name {
+  font-size: 1.125rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -832,13 +930,28 @@ input[type='search'] {
 .list-item-offer {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0 0.75rem;
   color: var(--muted);
+}
+
+.list-item-pack {
+  font-size: 1.125rem;
+}
+
+.list-item-unit {
+  color: var(--ink);
+  font-size: 1.5rem;
+  line-height: 1.15;
 }
 
 .list-item.bought .list-item-name,
 .list-item.bought .list-item-offer {
   text-decoration: line-through;
+  color: var(--muted);
+}
+
+.list-item.bought .list-item-unit {
   color: var(--muted);
 }
 
@@ -851,7 +964,7 @@ input[type='search'] {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
-  margin: 0 0 0.25rem 2.5rem;
+  margin: 0 0 0.5rem 2.5rem;
 }
 
 .list-item-controls {
@@ -875,8 +988,8 @@ input[type='search'] {
 
 .qty-value {
   min-width: 2rem;
+  font-size: 1.5rem;
   text-align: center;
-  font-weight: 600;
 }
 
 .clear-bought {
@@ -903,15 +1016,28 @@ input[type='search'] {
   bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
   margin: 1rem -0.5rem 0;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-label);
+  border: 0;
+  border-top: 2px dashed var(--ink);
+  border-bottom: 2px dashed var(--ink);
   background: var(--surface);
-  font-size: 1.125rem;
-  font-weight: 600;
 }
 
 .list-footer p {
   margin: 0;
+}
+
+.list-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.list-total-amount {
+  font-size: 2rem;
+  line-height: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

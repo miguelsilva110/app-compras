@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
 import { UnauthorizedError, api } from '../api'
 import { useAppData } from '../appData'
+import { storeColor } from '../storeColor'
 
 type Props = { onSignedOut: () => void }
 
@@ -96,7 +97,11 @@ export function SettingsScreen({ onSignedOut }: Props) {
       {snapshot.stores.length === 0 && <p className="empty">Ainda não tem lojas. Adicione a primeira abaixo.</p>}
       <ul className="rows">
         {snapshot.stores.map((store) => (
-          <li key={store.id} className="row">
+          <li
+            key={store.id}
+            className="row store-row"
+            style={{ '--store': `var(--store-${storeColor(store.id).index})` } as CSSProperties}
+          >
             {renamingId === store.id ? (
               <form className="inline-form" onSubmit={(event) => renameStore(event, store.id)}>
                 <label className="visually-hidden" htmlFor={`rename-${store.id}`}>

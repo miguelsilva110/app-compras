@@ -30,8 +30,8 @@ export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer }:
             <span className="list-item-offer">
               {offer.brand && <span>{offer.brand}</span>}
               {size && <span>{size}</span>}
-              {size && <span className="num">{formatEuro(offer.priceCents)}</span>}
-              <span className="num">{`${formatEuro(offer.pricePerBaseCents)}/${BASE_LABELS[product.kind]}`}</span>
+              {size && <span className="num list-item-pack">{formatEuro(offer.priceCents)}</span>}
+              <span className="num list-item-unit">{`${formatEuro(offer.pricePerBaseCents)}/${BASE_LABELS[product.kind]}`}</span>
             </span>
           )}
         </span>
@@ -40,7 +40,7 @@ export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer }:
       {!offer && (
         <p className="list-item-notice">
           <span className="muted">Sem oferta escolhida</span>
-          <button type="button" className="button" onClick={onChooseOffer} aria-label={`Escolher oferta para ${product.name}`}>
+          <button type="button" className="button primary" onClick={onChooseOffer} aria-label={`Escolher oferta para ${product.name}`}>
             Escolher oferta
           </button>
         </p>

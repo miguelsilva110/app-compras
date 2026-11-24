@@ -1,9 +1,11 @@
+import type { CSSProperties } from 'react'
 import { groupList } from '../../shared/compare'
 import type { Product } from '../../shared/types'
 import { formatEuro } from '../../shared/units'
 import { useAppData } from '../appData'
 import { AddToList } from '../components/AddToList'
 import { ListItemRow, type ListEntry } from '../components/ListItemRow'
+import { storeColor } from '../storeColor'
 import { useWrite } from '../useWrite'
 
 type Props = { onOpenProduct: (productId: string) => void }
@@ -73,9 +75,11 @@ export function ListScreen({ onOpenProduct }: Props) {
       ) : (
         groups.map((group) => {
           const headingId = `group-${group.storeId ?? 'none'}`
+          const here = group.storeId !== null && group.storeId === currentStoreId
+          const style = group.storeId === null ? undefined : ({ '--store': `var(--store-${storeColor(group.storeId).index})` } as CSSProperties)
           return (
-            <section key={headingId} className="list-group" aria-labelledby={headingId}>
-              <h2 id={headingId}>{group.storeId !== null && group.storeId === currentStoreId ? `${group.storeName} (aqui)` : group.storeName}</h2>
+            <section key={headingId} className={`list-group${here ? ' here' : ''}`} style={style} aria-labelledby={headingId}>
+              <h2 id={headingId}>{here ? `${group.storeName} (aqui)` : group.storeName}</h2>
               <ul className="rows list-items">
                 {group.items.map((entry) => (
                   <ListItemRow
@@ -103,7 +107,11 @@ export function ListScreen({ onOpenProduct }: Props) {
 
       {total !== null && (
         <footer className="list-footer">
-          <p>{`Total estimado: ${formatEuro(total)}`}</p>
+          <p className="visually-hidden">{`Total estimado: ${formatEuro(total)}`}</p>
+          <p className="list-total" aria-hidden="true">
+            <span>Total estimado</span>
+            <span className="num list-total-amount">{formatEuro(total)}</span>
+          </p>
         </footer>
       )}
     </section>
