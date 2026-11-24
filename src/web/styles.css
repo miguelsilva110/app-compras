@@ -127,8 +127,9 @@ html {
   scroll-padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
 }
 
-html:has(.list-screen) {
-  scroll-padding-top: calc(var(--select-bar) + var(--group-head) + env(safe-area-inset-top, 0px));
+.list-screen .list-item input,
+.list-screen .list-item button {
+  scroll-margin-top: calc(var(--select-bar) + var(--group-head) + env(safe-area-inset-top, 0px));
 }
 
 html:has(.list-footer) {
