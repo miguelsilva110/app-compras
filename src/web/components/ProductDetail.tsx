@@ -7,17 +7,21 @@ import { useWrite } from '../useWrite'
 import { OfferActions } from './OfferActions'
 import { OfferForm } from './OfferForm'
 import { OfferRow } from './OfferRow'
+import { ProductFields } from './ProductFields'
+import { ProductIcon } from './ProductIcon'
 
 const KIND_LABELS = { weight: 'Peso (kg)', volume: 'Volume (L)', count: 'Unidades' }
 
 type Props = { product: Product; onBack: () => void }
-type Panel = 'rename' | 'delete' | null
+type Panel = 'rename' | 'details' | 'delete' | null
 
 export function ProductDetail({ product, onBack }: Props) {
   const { snapshot, mutate } = useAppData()
   const { busy, error, run, clearError } = useWrite()
   const [panel, setPanel] = useState<Panel>(null)
   const [name, setName] = useState(product.name)
+  const [categoryId, setCategoryId] = useState<string | null>(product.categoryId)
+  const [emoji, setEmoji] = useState<string | null>(product.emoji)
   const [form, setForm] = useState<{ offer?: Offer } | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -45,6 +49,7 @@ export function ProductDetail({ product, onBack }: Props) {
   const offers = compareOffers(productOffers)
   const choice = snapshot.choices.find((c) => c.productId === product.id)
   const chosenId = resolveChoice(choice, productOffers)?.id
+  const categoryName = snapshot.categories.find((c) => c.id === product.categoryId)?.name
   const storeName = (id: string) => snapshot.stores.find((store) => store.id === id)?.name ?? 'Loja removida'
 
   const openForm = (event: MouseEvent<HTMLElement>, offer?: Offer) => {
@@ -85,6 +90,16 @@ export function ProductDetail({ product, onBack }: Props) {
     })
   }
 
+  const saveDetails = (event: FormEvent) => {
+    event.preventDefault()
+    void run(async () => {
+      setStatus(null)
+      await mutate('PATCH', `/api/products/${product.id}`, { categoryId, emoji })
+      setPanel(null)
+      headingRef.current?.focus()
+    })
+  }
+
   const deleteProduct = async () => {
     const ok = await run(async () => {
       await mutate('DELETE', `/api/products/${product.id}`)
@@ -104,9 +119,13 @@ export function ProductDetail({ product, onBack }: Props) {
         Voltar aos produtos
       </button>
       <h1 ref={headingRef} tabIndex={-1}>
+        <ProductIcon product={product} />
         {product.name}
       </h1>
-      <p className="muted">Tipo de unidade: {KIND_LABELS[product.kind]}</p>
+      <p className="muted">
+        Tipo de unidade: {KIND_LABELS[product.kind]}
+        {categoryName && ` · Categoria: ${categoryName}`}
+      </p>
 
       {error && (
         <p className="error" role="alert">
@@ -126,6 +145,18 @@ export function ProductDetail({ product, onBack }: Props) {
           <button type="button" className="button" onClick={() => setPanel(null)}>
             Cancelar
           </button>
+        </form>
+      ) : panel === 'details' ? (
+        <form className="form" onSubmit={saveDetails}>
+          <ProductFields idPrefix="detail" name={product.name} categoryId={categoryId} emoji={emoji} onCategory={setCategoryId} onEmoji={setEmoji} />
+          <div className="actions">
+            <button type="submit" className="button primary" disabled={busy}>
+              Guardar
+            </button>
+            <button type="button" className="button" onClick={() => setPanel(null)}>
+              Cancelar
+            </button>
+          </div>
         </form>
       ) : panel === 'delete' ? (
         <div className="confirm">
@@ -151,6 +182,18 @@ export function ProductDetail({ product, onBack }: Props) {
             }}
           >
             Renomear produto
+          </button>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              clearError()
+              setCategoryId(product.categoryId)
+              setEmoji(product.emoji)
+              setPanel('details')
+            }}
+          >
+            Categoria e ícone
           </button>
           <button
             type="button"

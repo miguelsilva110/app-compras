@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Product, UnitKind } from '../../shared/types'
 import { useAppData } from '../appData'
 import { ProductDetail } from '../components/ProductDetail'
+import { ProductFields } from '../components/ProductFields'
 import { ProductSearchList } from '../components/ProductSearchList'
 import { useWrite } from '../useWrite'
 
@@ -20,10 +21,16 @@ export function ProductScreen({ initialProductId = null }: Props) {
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
   const [kind, setKind] = useState<UnitKind>('weight')
+  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [emoji, setEmoji] = useState<string | null>(null)
+  const [filter, setFilter] = useState<string>('all')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const newButtonRef = useRef<HTMLButtonElement>(null)
   const wasOpen = useRef(false)
 
+  const visible = snapshot.products.filter((product) =>
+    filter === 'all' ? true : filter === 'none' ? product.categoryId === null : product.categoryId === filter,
+  )
   const open = openId === null ? undefined : snapshot.products.find((product) => product.id === openId)
 
   useEffect(() => {
@@ -41,9 +48,16 @@ export function ProductScreen({ initialProductId = null }: Props) {
     const trimmed = name.trim()
     if (!trimmed) return
     void run(async () => {
-      const product = await mutate<Product>('POST', '/api/products', { name: trimmed, kind })
+      const product = await mutate<Product>('POST', '/api/products', {
+        name: trimmed,
+        kind,
+        ...(categoryId && { categoryId }),
+        ...(emoji && { emoji }),
+      })
       setName('')
       setKind('weight')
+      setCategoryId(null)
+      setEmoji(null)
       setCreating(false)
       setOpenId(product.id)
     })
@@ -90,6 +104,7 @@ export function ProductScreen({ initialProductId = null }: Props) {
             ))}
             <p className="muted hint">O tipo não pode ser mudado depois.</p>
           </fieldset>
+          <ProductFields idPrefix="new-product" name={name} categoryId={categoryId} emoji={emoji} onCategory={setCategoryId} onEmoji={setEmoji} />
           {error && (
             <p className="error" role="alert">
               {error}
@@ -118,7 +133,22 @@ export function ProductScreen({ initialProductId = null }: Props) {
         </button>
       )}
 
-      <ProductSearchList products={snapshot.products} onSelect={(product) => setOpenId(product.id)} />
+      {snapshot.categories.length > 0 && (
+        <div className="field">
+          <label htmlFor="product-filter">Categoria</label>
+          <select id="product-filter" value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <option value="all">Todas</option>
+            <option value="none">Sem categoria</option>
+            {snapshot.categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      <ProductSearchList products={visible} onSelect={(product) => setOpenId(product.id)} />
     </section>
   )
 }

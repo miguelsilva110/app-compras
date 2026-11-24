@@ -2,6 +2,7 @@ import { useId } from 'react'
 import type { groupList } from '../../shared/compare'
 import { formatEuro } from '../../shared/units'
 import { BASE_LABELS, formatNumber, formatPackSize } from '../format'
+import { ProductIcon } from './ProductIcon'
 
 export type ListEntry = ReturnType<typeof groupList>[number]['items'][number]
 
@@ -24,6 +25,7 @@ export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer }:
         <input type="checkbox" checked={item.bought} aria-labelledby={nameId} onChange={onToggle} />
         <span className="list-item-text">
           <span id={nameId} className="list-item-name">
+            <ProductIcon product={product} />
             {product.name}
           </span>
           {offer && (
