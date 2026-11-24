@@ -22,17 +22,20 @@ const base: Offer = {
   quality: 4,
   notes: 'Pacote azul',
   updatedAt: '2026-11-01T10:00:00.000Z',
+  previousPriceCents: null,
+  priceChangedAt: null,
 }
 
 const initial: Snapshot = {
+  categories: [],
   stores: [
     { id: 's1', name: 'Pingo Doce' },
     { id: 's2', name: 'Lidl' },
   ],
   products: [
-    { id: 'p1', name: 'Arroz', kind: 'weight' },
-    { id: 'p2', name: 'Maçã', kind: 'weight' },
-    { id: 'p3', name: 'Ovos', kind: 'count' },
+    { id: 'p1', name: 'Arroz', kind: 'weight', categoryId: null, emoji: null },
+    { id: 'p2', name: 'Maçã', kind: 'weight', categoryId: null, emoji: null },
+    { id: 'p3', name: 'Ovos', kind: 'count', categoryId: null, emoji: null },
   ],
   offers: [
     base,
@@ -80,7 +83,7 @@ function fakeApi(method: string, path: string, body: any): Response {
     return json(server.products.find((p) => p.id === id))
   }
   if (method === 'POST' && path === '/api/products') {
-    const product = { id: 'new1', name: body.name, kind: body.kind }
+    const product = { id: 'new1', name: body.name, kind: body.kind, categoryId: null, emoji: null }
     server.products = [...server.products, product]
     return json(product, 201)
   }

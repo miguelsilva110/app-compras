@@ -49,13 +49,13 @@ type OwnedTable = typeof stores | typeof products | typeof offers | typeof listI
 export async function findOwned<T extends OwnedTable>(
   db: Db,
   table: T,
-  userId: string,
+  groupId: string,
   id: string,
 ): Promise<T['$inferSelect'] | undefined> {
   const [row] = await db
     .select()
     .from(table as OwnedTable)
-    .where(and(eq(table.id, id), eq(table.userId, userId)))
+    .where(and(eq(table.id, id), eq(table.groupId, groupId)))
     .limit(1)
   return row as T['$inferSelect'] | undefined
 }
@@ -63,11 +63,11 @@ export async function findOwned<T extends OwnedTable>(
 export async function requireOwned<T extends OwnedTable>(
   db: Db,
   table: T,
-  userId: string,
+  groupId: string,
   id: string,
   onMissing: { status: 400 | 404; message: string },
 ): Promise<T['$inferSelect']> {
-  const row = await findOwned(db, table, userId, id)
+  const row = await findOwned(db, table, groupId, id)
   if (!row) fail(onMissing.status, onMissing.message)
   return row
 }

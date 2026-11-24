@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isSingleEmoji } from '../../shared/emoji'
 
 export const PROVIDERS = ['gemini', 'anthropic', 'openai'] as const
 export type Provider = (typeof PROVIDERS)[number]
@@ -27,7 +28,9 @@ Campos:
 - "packUnit": uma de "g", "kg", "ml", "l", "un"
 - "nutrition": objeto com valores por 100 g ou 100 ml: "energyKcal", "fat", "saturates", "carbs", "sugars", "fibre", "protein", "salt" (números, em kcal ou g)`
 
-type Call = { provider: Provider; model: string; apiKey: string; image: { mime: string; data: string }; fetch: typeof fetch }
+type Base = { provider: Provider; model: string; apiKey: string; fetch: typeof fetch }
+type Image = { mime: string; data: string }
+type Call = Base & { image: Image }
 
 async function post(fetchFn: typeof fetch, url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
   let res: Response
@@ -46,11 +49,11 @@ async function post(fetchFn: typeof fetch, url: string, headers: Record<string, 
   }
 }
 
-function requestText({ provider, model, apiKey, image, fetch: f }: Call): Promise<unknown> {
+function requestText({ provider, model, apiKey, fetch: f }: Base, prompt: string, image?: Image, json = true): Promise<unknown> {
   if (provider === 'gemini') {
     return post(f, `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { 'x-goog-api-key': apiKey }, {
-      contents: [{ parts: [{ text: PROMPT }, { inline_data: { mime_type: image.mime, data: image.data } }] }],
-      generationConfig: { responseMimeType: 'application/json' },
+      contents: [{ parts: [{ text: prompt }, ...(image ? [{ inline_data: { mime_type: image.mime, data: image.data } }] : [])] }],
+      ...(json && { generationConfig: { responseMimeType: 'application/json' } }),
     })
   }
   if (provider === 'anthropic') {
@@ -61,8 +64,8 @@ function requestText({ provider, model, apiKey, image, fetch: f }: Call): Promis
         {
           role: 'user',
           content: [
-            { type: 'image', source: { type: 'base64', media_type: image.mime, data: image.data } },
-            { type: 'text', text: PROMPT },
+            ...(image ? [{ type: 'image', source: { type: 'base64', media_type: image.mime, data: image.data } }] : []),
+            { type: 'text', text: prompt },
           ],
         },
       ],
@@ -70,13 +73,13 @@ function requestText({ provider, model, apiKey, image, fetch: f }: Call): Promis
   }
   return post(f, 'https://api.openai.com/v1/chat/completions', { authorization: `Bearer ${apiKey}` }, {
     model,
-    response_format: { type: 'json_object' },
+    ...(json && { response_format: { type: 'json_object' } }),
     messages: [
       {
         role: 'user',
         content: [
-          { type: 'text', text: PROMPT },
-          { type: 'image_url', image_url: { url: `data:${image.mime};base64,${image.data}` } },
+          { type: 'text', text: prompt },
+          ...(image ? [{ type: 'image_url', image_url: { url: `data:${image.mime};base64,${image.data}` } }] : []),
         ],
       },
     ],
@@ -114,7 +117,7 @@ export const extraction = z.object({
 export type Extraction = z.infer<typeof extraction>
 
 export async function extractFromImage(call: Call): Promise<Extraction> {
-  const payload = await requestText(call)
+  const payload = await requestText(call, PROMPT, call.image)
   const text = pickText(call.provider, payload)
   if (!text) throw new AiError('format', 'A IA não devolveu texto.')
   const json = text.match(/\{[\s\S]*\}/)?.[0]
@@ -134,4 +137,15 @@ export async function extractFromImage(call: Call): Promise<Extraction> {
     if (value !== undefined && field.success && field.data !== undefined) out[key] = field.data
   }
   return out as Extraction
+}
+
+const EMOJI_PROMPT = (name: string) =>
+  `Responde apenas com um único emoji que represente este produto de supermercado: "${name.replace(/["\n]/g, ' ')}". Sem texto, sem aspas.`
+
+export async function suggestEmoji(call: Base & { name: string }): Promise<string | null> {
+  const payload = await requestText(call, EMOJI_PROMPT(call.name), undefined, false)
+  const text = pickText(call.provider, payload)?.trim()
+  if (!text) return null
+  const first = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)][0]?.segment
+  return first && isSingleEmoji(first) ? first : null
 }

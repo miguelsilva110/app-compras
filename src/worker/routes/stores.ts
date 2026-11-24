@@ -12,7 +12,7 @@ export function storesRoutes() {
   routes.post('/', async (c) => {
     const input = parseInput(storeInput, await readJson(c))
     const store: Store = { id: crypto.randomUUID(), name: input.name }
-    await getDb(c).insert(stores).values({ ...store, userId: c.get('user').id })
+    await getDb(c).insert(stores).values({ ...store, userId: c.get('user').id, groupId: c.get('groupId') })
     return c.json(store, 201)
   })
 
@@ -21,7 +21,7 @@ export function storesRoutes() {
     const [row] = await getDb(c)
       .update(stores)
       .set({ name: input.name })
-      .where(and(eq(stores.id, c.req.param('id')), eq(stores.userId, c.get('user').id)))
+      .where(and(eq(stores.id, c.req.param('id')), eq(stores.groupId, c.get('groupId'))))
       .returning({ id: stores.id, name: stores.name })
     if (!row) fail(NOT_FOUND.status, NOT_FOUND.message)
     return c.json(row satisfies Store)
@@ -30,7 +30,7 @@ export function storesRoutes() {
   routes.delete('/:id', async (c) => {
     const [row] = await getDb(c)
       .delete(stores)
-      .where(and(eq(stores.id, c.req.param('id')), eq(stores.userId, c.get('user').id)))
+      .where(and(eq(stores.id, c.req.param('id')), eq(stores.groupId, c.get('groupId'))))
       .returning({ id: stores.id })
     if (!row) fail(NOT_FOUND.status, NOT_FOUND.message)
     return c.json(OK)

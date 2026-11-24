@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { compareOffers, resolveChoice } from '../../shared/compare'
 import { normalizeBrand } from '../../shared/units'
 import { useAppData } from '../appData'
+import { ProductIcon } from '../components/ProductIcon'
 import { NutritionCompare } from '../components/NutritionCompare'
 import { OfferRow } from '../components/OfferRow'
 import { ProductSearchList } from '../components/ProductSearchList'
@@ -73,7 +74,10 @@ export function CompareScreen() {
       <h1 ref={headingRef} tabIndex={-1}>
         Comparar
       </h1>
-      <h2 className="compare-product">{product.name}</h2>
+      <h2 className="compare-product">
+        <ProductIcon product={product} />
+        {product.name}
+      </h2>
       <button type="button" className="button" onClick={() => setProductId(null)}>
         Mudar de produto
       </button>

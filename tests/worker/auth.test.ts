@@ -2,10 +2,10 @@ import { env } from 'cloudflare:workers'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import migrationSql from '../../migrations/0000_init.sql?raw'
 import { sessions, users } from '../../src/worker/db/schema'
 import { createApp } from '../../src/worker/index'
 import type { GoogleProfile } from '../../src/worker/auth'
+import { applyMigrations } from './helpers'
 
 const db = drizzle(env.DB)
 
@@ -64,15 +64,7 @@ async function loginOk(p: GoogleProfile) {
 
 const withSession = (session: string) => ({ headers: { cookie: `session=${session}` } })
 
-beforeAll(async () => {
-  const statements = migrationSql
-    .split('--> statement-breakpoint')
-    .map((s) => s.trim())
-    .filter(Boolean)
-  for (const statement of statements) {
-    await env.DB.prepare(statement).run()
-  }
-})
+beforeAll(applyMigrations)
 
 beforeEach(async () => {
   exchangeCalls = []

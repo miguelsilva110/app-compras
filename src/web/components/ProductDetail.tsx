@@ -2,22 +2,29 @@ import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 're
 import { compareOffers, resolveChoice } from '../../shared/compare'
 import type { Offer, Product } from '../../shared/types'
 import { useAppData } from '../appData'
+import { BASE_LABELS } from '../format'
 import { storeColor } from '../storeColor'
 import { useWrite } from '../useWrite'
+import { MergeProduct } from './MergeProduct'
 import { OfferActions } from './OfferActions'
 import { OfferForm } from './OfferForm'
+import { OfferHistory } from './OfferHistory'
 import { OfferRow } from './OfferRow'
+import { ProductFields } from './ProductFields'
+import { ProductIcon } from './ProductIcon'
 
 const KIND_LABELS = { weight: 'Peso (kg)', volume: 'Volume (L)', count: 'Unidades' }
 
-type Props = { product: Product; onBack: () => void }
-type Panel = 'rename' | 'delete' | null
+type Props = { product: Product; onBack: () => void; onOpen?: (productId: string) => void }
+type Panel = 'rename' | 'details' | 'merge' | 'delete' | null
 
-export function ProductDetail({ product, onBack }: Props) {
+export function ProductDetail({ product, onBack, onOpen }: Props) {
   const { snapshot, mutate } = useAppData()
   const { busy, error, run, clearError } = useWrite()
   const [panel, setPanel] = useState<Panel>(null)
   const [name, setName] = useState(product.name)
+  const [categoryId, setCategoryId] = useState<string | null>(product.categoryId)
+  const [emoji, setEmoji] = useState<string | null>(product.emoji)
   const [form, setForm] = useState<{ offer?: Offer } | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -45,6 +52,7 @@ export function ProductDetail({ product, onBack }: Props) {
   const offers = compareOffers(productOffers)
   const choice = snapshot.choices.find((c) => c.productId === product.id)
   const chosenId = resolveChoice(choice, productOffers)?.id
+  const categoryName = snapshot.categories.find((c) => c.id === product.categoryId)?.name
   const storeName = (id: string) => snapshot.stores.find((store) => store.id === id)?.name ?? 'Loja removida'
 
   const openForm = (event: MouseEvent<HTMLElement>, offer?: Offer) => {
@@ -85,6 +93,16 @@ export function ProductDetail({ product, onBack }: Props) {
     })
   }
 
+  const saveDetails = (event: FormEvent) => {
+    event.preventDefault()
+    void run(async () => {
+      setStatus(null)
+      await mutate('PATCH', `/api/products/${product.id}`, { categoryId, emoji })
+      setPanel(null)
+      headingRef.current?.focus()
+    })
+  }
+
   const deleteProduct = async () => {
     const ok = await run(async () => {
       await mutate('DELETE', `/api/products/${product.id}`)
@@ -104,9 +122,13 @@ export function ProductDetail({ product, onBack }: Props) {
         Voltar aos produtos
       </button>
       <h1 ref={headingRef} tabIndex={-1}>
+        <ProductIcon product={product} />
         {product.name}
       </h1>
-      <p className="muted">Tipo de unidade: {KIND_LABELS[product.kind]}</p>
+      <p className="muted">
+        Tipo de unidade: {KIND_LABELS[product.kind]}
+        {categoryName && ` · Categoria: ${categoryName}`}
+      </p>
 
       {error && (
         <p className="error" role="alert">
@@ -127,6 +149,20 @@ export function ProductDetail({ product, onBack }: Props) {
             Cancelar
           </button>
         </form>
+      ) : panel === 'details' ? (
+        <form className="form" onSubmit={saveDetails}>
+          <ProductFields idPrefix="detail" name={product.name} categoryId={categoryId} emoji={emoji} onCategory={setCategoryId} onEmoji={setEmoji} />
+          <div className="actions">
+            <button type="submit" className="button primary" disabled={busy}>
+              Guardar
+            </button>
+            <button type="button" className="button" onClick={() => setPanel(null)}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      ) : panel === 'merge' ? (
+        <MergeProduct product={product} onCancel={() => setPanel(null)} onDone={(intoId) => (onOpen ? onOpen(intoId) : onBack())} />
       ) : panel === 'delete' ? (
         <div className="confirm">
           <p>Apagar {product.name}? Isto remove também as suas ofertas e as entradas na lista.</p>
@@ -151,6 +187,28 @@ export function ProductDetail({ product, onBack }: Props) {
             }}
           >
             Renomear produto
+          </button>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              clearError()
+              setCategoryId(product.categoryId)
+              setEmoji(product.emoji)
+              setPanel('details')
+            }}
+          >
+            Categoria e ícone
+          </button>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              clearError()
+              setPanel('merge')
+            }}
+          >
+            Juntar com outro produto…
           </button>
           <button
             type="button"
@@ -216,6 +274,7 @@ export function ProductDetail({ product, onBack }: Props) {
                   titleId={titleId}
                   storeIndex={storeColor(offer.storeId).index}
                 >
+                  <OfferHistory offerId={offer.id} unitLabel={BASE_LABELS[product.kind]} />
                   <OfferActions
                     label={label}
                     describedBy={titleId}

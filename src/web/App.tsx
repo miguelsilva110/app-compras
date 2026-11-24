@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AppDataProvider } from './appData'
 import { CompareScreen } from './screens/CompareScreen'
+import { HistoryScreen } from './screens/HistoryScreen'
 import { ListScreen } from './screens/ListScreen'
 import { LoginScreen } from './screens/LoginScreen'
 import { ProductScreen } from './screens/ProductScreen'
@@ -62,6 +63,7 @@ export function App() {
           {tab === 'list' && <ListScreen onOpenProduct={openProduct} />}
           {tab === 'compare' && <CompareScreen />}
           {tab === 'products' && <ProductScreen initialProductId={openProductId} />}
+          {tab === 'history' && <HistoryScreen onSignedOut={endSession} />}
           {tab === 'settings' && <SettingsScreen onSignedOut={endSession} />}
         </div>
         <TabBar active={tab} onSelect={selectTab} />

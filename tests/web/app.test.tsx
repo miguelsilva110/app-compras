@@ -4,7 +4,7 @@ import type { Snapshot } from '../../src/shared/types'
 import { App } from '../../src/web/App'
 import { clearLocalSnapshot, loadLocalSnapshot, saveLocalSnapshot } from '../../src/web/localStore'
 
-const emptySnapshot: Snapshot = { stores: [], products: [], offers: [], choices: [], listItems: [] }
+const emptySnapshot: Snapshot = { stores: [], categories: [], products: [], offers: [], choices: [], listItems: [] }
 const withStore: Snapshot = { ...emptySnapshot, stores: [{ id: 's1', name: 'Pingo Doce' }] }
 
 type Handler = (method: string, path: string, body: unknown) => Response | Promise<Response>
@@ -61,9 +61,12 @@ describe('App: sessão', () => {
     render(<App />)
 
     expect(await screen.findByText('Sem ligação, a mostrar dados guardados')).toBeTruthy()
-    for (const name of ['Lista', 'Comparar', 'Produtos', 'Definições']) {
+    for (const name of ['Lista', 'Comparar', 'Produtos', 'Histórico', 'Definições']) {
       expect(screen.getByRole('button', { name })).toBeTruthy()
     }
+    fireEvent.click(screen.getByRole('button', { name: 'Histórico' }))
+    expect(await screen.findByRole('heading', { name: 'Histórico' })).toBeTruthy()
+    expect(await screen.findByText('O histórico precisa de ligação.')).toBeTruthy()
     await openSettings()
     expect(screen.getByText('Pingo Doce')).toBeTruthy()
   })
@@ -369,6 +372,7 @@ describe('App: definições', () => {
     mockFetch((method, path) => {
       if (path === '/api/me') return json(me)
       if (path === '/api/snapshot') return json(withStore)
+      if (path === '/api/ai') return json({ available: false, provider: null, model: null, hasKey: false, defaults: { gemini: 'g', anthropic: 'a', openai: 'o' } })
       return json({ error: 'x' }, 401)
     })
 
@@ -445,7 +449,7 @@ describe('App: definições', () => {
 describe('App: lista', () => {
   const withListItem: Snapshot = {
     ...emptySnapshot,
-    products: [{ id: 'p3', name: 'Ovos', kind: 'count' }],
+    products: [{ id: 'p3', name: 'Ovos', kind: 'count', categoryId: null, emoji: null }],
     listItems: [{ id: 'i3', productId: 'p3', qty: 1, bought: false }],
   }
 

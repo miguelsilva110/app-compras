@@ -1,3 +1,4 @@
+import { normalizeName } from '../shared/names'
 import type { Nutrition, Offer, Unit, UnitKind } from '../shared/types'
 
 export const BASE_LABELS: Record<UnitKind, string> = { weight: 'kg', volume: 'L', count: 'un' }
@@ -31,9 +32,7 @@ export function formatPackSize(offer: Offer): string | null {
   return `${formatNumber(offer.packQty)} ${UNIT_LABELS[offer.packUnit]}`
 }
 
-export function normalizeText(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
-}
+export const normalizeText = normalizeName
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'Ocorreu um erro. Tente novamente.'

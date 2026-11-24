@@ -5,9 +5,9 @@ import { AppDataProvider, CURRENT_STORE_KEY } from '../../src/web/appData'
 import { OfferForm } from '../../src/web/components/OfferForm'
 import { clearLocalSnapshot } from '../../src/web/localStore'
 
-const rice: Product = { id: 'p1', name: 'Arroz', kind: 'weight' }
-const milk: Product = { id: 'p2', name: 'Leite', kind: 'volume' }
-const eggs: Product = { id: 'p3', name: 'Ovos', kind: 'count' }
+const rice: Product = { id: 'p1', name: 'Arroz', kind: 'weight', categoryId: null, emoji: null }
+const milk: Product = { id: 'p2', name: 'Leite', kind: 'volume', categoryId: null, emoji: null }
+const eggs: Product = { id: 'p3', name: 'Ovos', kind: 'count', categoryId: null, emoji: null }
 
 const existingOffer: Offer = {
   id: 'o1',
@@ -23,9 +23,12 @@ const existingOffer: Offer = {
   quality: 4,
   notes: '',
   updatedAt: '2026-11-01T10:00:00.000Z',
+  previousPriceCents: null,
+  priceChangedAt: null,
 }
 
 const snapshot: Snapshot = {
+  categories: [],
   stores: [
     { id: 's1', name: 'Pingo Doce' },
     { id: 's2', name: 'Lidl' },

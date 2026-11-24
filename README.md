@@ -155,3 +155,31 @@ A fase de IA ainda não foi construída. Esta versão não envia dados da aplica
 4. No formulário de oferta, "Preencher com foto (IA)" abre a câmara, lê a foto e preenche marca, preço, tamanho e nutrição. Confirma sempre os valores antes de guardar.
 
 A foto é reduzida no telemóvel (1280 px, JPEG) e enviada ao fornecedor que escolheste. Os nomes de modelo por omissão podem ficar desatualizados: se o fornecedor os recusar, escreve outro em Definições.
+
+## Fase 3: grupo, categorias, históricos e ícones
+
+O que mudou:
+- **Grupo:** os dados (lojas, produtos, ofertas, escolhas, lista) passam a pertencer a um grupo. Cada pessoa tem um grupo próprio, criado no primeiro login. A migração `0002` cria o grupo de cada utilizador existente e liga os dados. Ainda não há convites. `choices` mantém a chave primária por utilizador, que a fase da partilha terá de refazer.
+- **Categorias:** seis categorias iniciais, editáveis em Definições. Cada produto tem categoria e emoji. A Lista agrupa por Loja ou por Categoria.
+- **Nomes e juntar:** nomes repetidos (sem contar maiúsculas e acentos) são recusados. Em Produto, "Juntar com outro produto…" passa ofertas, escolha, itens da lista e compras para o produto de destino.
+- **Histórico de preços:** cada mudança de preço de uma oferta fica registada. A oferta mostra "Subiu/Desceu" e o gráfico.
+- **Histórico de compras:** "Concluir compras" na Lista grava a compra e limpa os itens marcados. O separador Histórico só funciona com ligação.
+- **Emoji:** escolhido por ti, ou sugerido pela IA se estiver ligada.
+
+### Antes de atualizar uma base com dados
+
+Faz uma cópia, porque a migração `0002` altera todas as tabelas de dados:
+
+```sh
+npx wrangler d1 export app-compras --local --output backup-AAAA-MM-DD.sql
+npx wrangler d1 export app-compras --remote --output backup-AAAA-MM-DD.sql
+```
+
+Depois aplica as migrações (`0002` a `0005`):
+
+```sh
+npx wrangler d1 migrations apply app-compras --local
+npx wrangler d1 migrations apply app-compras --remote
+```
+
+Aplica as migrações remotas antes do deploy do código novo. Um grupo criado pelo código antigo depois da migração `0003` ficaria sem categorias iniciais.

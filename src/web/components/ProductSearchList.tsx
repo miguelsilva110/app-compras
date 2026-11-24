@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Product } from '../../shared/types'
 import { normalizeText } from '../format'
+import { ProductIcon } from './ProductIcon'
 
 type Props = {
   products: Product[]
@@ -35,6 +36,7 @@ export function ProductSearchList({ products, onSelect }: Props) {
             {matches.map((product) => (
               <li key={product.id}>
                 <button type="button" className="product-button" onClick={() => onSelect(product)}>
+                  <ProductIcon product={product} />
                   {product.name}
                 </button>
               </li>

@@ -1,11 +1,12 @@
 import { decodeIdToken, generateCodeVerifier, generateState, Google } from 'arctic'
-import { and, eq, gt } from 'drizzle-orm'
+import { and, asc, eq, gt } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import type { Context, MiddlewareHandler } from 'hono'
-import { sessions, users } from './db/schema'
+import { groupMembers, sessions, users } from './db/schema'
 import type { Env } from './env'
+import { ensureGroup } from './groups'
 
 export type GoogleProfile = { email: string; name: string; emailVerified: boolean }
 
@@ -13,7 +14,7 @@ export type ExchangeGoogleCode = (env: Env, code: string, codeVerifier: string) 
 
 export type SessionUser = { id: string; email: string; name: string }
 
-export type AppBindings = { Bindings: Env; Variables: { user: SessionUser } }
+export type AppBindings = { Bindings: Env; Variables: { user: SessionUser; groupId: string } }
 
 const SESSION_COOKIE = 'session'
 const STATE_COOKIE = 'oauth_state'
@@ -68,7 +69,14 @@ export const requireUser: MiddlewareHandler<AppBindings> = async (c, next) => {
       .innerJoin(users, eq(users.id, sessions.userId))
       .where(and(eq(sessions.id, tokenHash), gt(sessions.expiresAt, Date.now())))
     if (row && isEmailAllowed(c.env.ALLOWED_EMAILS, row.email)) {
+      const [membership] = await db
+        .select({ groupId: groupMembers.groupId })
+        .from(groupMembers)
+        .where(eq(groupMembers.userId, row.id))
+        .orderBy(asc(groupMembers.joinedAt))
+        .limit(1)
       c.set('user', row)
+      c.set('groupId', membership?.groupId ?? (await ensureGroup(db, row.id)).groupId)
       return next()
     }
     if (row) await db.delete(sessions).where(eq(sessions.id, tokenHash))
@@ -127,6 +135,7 @@ export function authRoutes(deps: { exchangeGoogleCode: ExchangeGoogleCode }) {
     } else {
       await db.insert(users).values({ id: userId, email, name: profile.name })
     }
+    await ensureGroup(db, userId)
 
     const token = toBase64Url(crypto.getRandomValues(new Uint8Array(32)))
     await db.insert(sessions).values({

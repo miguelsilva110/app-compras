@@ -130,3 +130,49 @@ describe('IA: extrair de uma foto', () => {
     expect((await call(session, 'POST', '/api/ai/extract', { mime: 'image/png', data: 'a b!' })).status).toBe(400)
   })
 })
+
+describe('IA: sugerir emoji', () => {
+  it('sem IA ligada e nome vazio dão 400', async () => {
+    const call = setup(vi.fn())
+    expect((await call(session, 'POST', '/api/ai/emoji', { name: 'Leite' })).status).toBe(400)
+    await call(session, 'PUT', '/api/ai', { provider: 'gemini', apiKey: SECRET_KEY })
+    expect((await call(session, 'POST', '/api/ai/emoji', { name: '  ' })).status).toBe(400)
+  })
+
+  it.each([
+    ['gemini', 'generativelanguage.googleapis.com'],
+    ['anthropic', 'api.anthropic.com'],
+    ['openai', 'api.openai.com'],
+  ])('%s: pede só texto, com o nome do produto, e devolve o emoji', async (provider, host) => {
+    const aiFetch = vi.fn(async () => reply('🥛'))
+    const call = setup(aiFetch as unknown as typeof fetch)
+    await call(session, 'PUT', '/api/ai', { provider, apiKey: SECRET_KEY })
+
+    const res = await call(session, 'POST', '/api/ai/emoji', { name: 'Leite de soja' })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ emoji: '🥛' })
+
+    const [url, init] = aiFetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(new URL(url).host).toBe(host)
+    const body = String(init.body)
+    expect(body).toContain('Leite de soja')
+    expect(body).not.toMatch(/inline_data|image_url|"type":"image"/)
+  })
+
+  it('devolve null se a resposta não for um emoji e usa só o primeiro', async () => {
+    const call = setup((async () => reply('não sei')) as typeof fetch)
+    await call(session, 'PUT', '/api/ai', { provider: 'gemini', apiKey: SECRET_KEY })
+    expect(await (await call(session, 'POST', '/api/ai/emoji', { name: 'Leite' })).json()).toEqual({ emoji: null })
+
+    const two = setup((async () => reply('🥛 🧀')) as typeof fetch)
+    expect(await (await two(session, 'POST', '/api/ai/emoji', { name: 'Leite' })).json()).toEqual({ emoji: '🥛' })
+  })
+
+  it('o erro do fornecedor não revela a chave', async () => {
+    const call = setup((async () => new Response(`erro ${SECRET_KEY}`, { status: 500 })) as typeof fetch)
+    await call(session, 'PUT', '/api/ai', { provider: 'gemini', apiKey: SECRET_KEY })
+    const res = await call(session, 'POST', '/api/ai/emoji', { name: 'Leite' })
+    expect(res.status).toBe(502)
+    expect(await res.text()).not.toContain(SECRET_KEY)
+  })
+})

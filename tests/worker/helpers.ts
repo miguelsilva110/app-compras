@@ -1,8 +1,18 @@
 import { env } from 'cloudflare:workers'
 import { drizzle } from 'drizzle-orm/d1'
-import migrationSql from '../../migrations/0000_init.sql?raw'
-import aiMigrationSql from '../../migrations/0001_ai_settings.sql?raw'
-import { aiSettings, choices, listItems, offers, products, sessions, stores, users } from '../../src/worker/db/schema'
+import {
+  aiSettings,
+  categories,
+  choices,
+  groupMembers,
+  groups,
+  listItems,
+  offers,
+  products,
+  sessions,
+  stores,
+  users,
+} from '../../src/worker/db/schema'
 import { createApp } from '../../src/worker/index'
 import type { GoogleProfile } from '../../src/worker/auth'
 
@@ -25,15 +35,39 @@ function cookiesFrom(res: Response): Record<string, string> {
   return jar
 }
 
-export async function applyMigrations() {
-  const statements = [migrationSql, aiMigrationSql]
-    .join('--> statement-breakpoint')
-    .split('--> statement-breakpoint')
+const migrationFiles = import.meta.glob('../../migrations/*.sql', { query: '?raw', import: 'default', eager: true }) as Record<
+  string,
+  string
+>
+
+const migrations = Object.keys(migrationFiles)
+  .sort()
+  .map((path) => ({ name: path.slice(path.lastIndexOf('/') + 1), sql: migrationFiles[path] as string }))
+
+async function runMigrations(files: Array<{ sql: string }>) {
+  const statements = files
+    .flatMap((file) => file.sql.split('--> statement-breakpoint'))
     .map((s) => s.trim())
     .filter(Boolean)
   for (const statement of statements) {
     await env.DB.prepare(statement).run()
   }
+}
+
+export async function applyMigrations() {
+  await runMigrations(migrations)
+}
+
+export async function applyMigrationsUpTo(name: string) {
+  const last = migrations.findIndex((m) => m.name === name)
+  if (last === -1) throw new Error(`Migração desconhecida: ${name}`)
+  await runMigrations(migrations.slice(0, last + 1))
+}
+
+export async function applyMigrationFile(name: string) {
+  const file = migrations.find((m) => m.name === name)
+  if (!file) throw new Error(`Migração desconhecida: ${name}`)
+  await runMigrations([file])
 }
 
 export async function resetDatabase() {
@@ -42,8 +76,11 @@ export async function resetDatabase() {
   await db.delete(choices)
   await db.delete(offers)
   await db.delete(products)
+  await db.delete(categories)
   await db.delete(stores)
   await db.delete(sessions)
+  await db.delete(groupMembers)
+  await db.delete(groups)
   await db.delete(users)
 }
 

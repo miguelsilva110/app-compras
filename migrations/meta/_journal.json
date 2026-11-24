@@ -15,6 +15,34 @@
       "when": 1795517350014,
       "tag": "0001_ai_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795538668436,
+      "tag": "0002_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795538892520,
+      "tag": "0003_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795539190610,
+      "tag": "0004_price_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1795539271392,
+      "tag": "0005_purchases",
+      "breakpoints": true
     }
   ]
 }
