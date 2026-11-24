@@ -64,7 +64,7 @@ const offline = () => {
   throw new TypeError('Failed to fetch')
 }
 
-function renderForm(props: { product?: Product; offer?: Offer; onSaved?: (offer: Offer) => void } = {}) {
+function renderForm(props: { product?: Product; offer?: Offer; onSaved?: (offer: Offer, message: string) => void } = {}) {
   const onSaved = props.onSaved ?? vi.fn()
   const onCancel = vi.fn()
   const onUnauthorized = vi.fn()
@@ -196,7 +196,6 @@ describe('OfferForm: modos de preço', () => {
       brand: 'Cigala',
       priceMode: 'per_base',
       price: '1,89',
-      notes: '',
     })
   })
 
@@ -241,7 +240,6 @@ describe('OfferForm: validação', () => {
       price: '1,89',
       packQty: 1,
       packUnit: 'kg',
-      notes: '',
     })
   })
 
@@ -396,7 +394,7 @@ describe('OfferForm: gravar', () => {
 
     expect(await screen.findByText('Oferta atualizada')).toBeTruthy()
     expect(screen.queryByText('Oferta criada')).toBeNull()
-    expect(onSaved).toHaveBeenCalledWith(existingOffer)
+    expect(onSaved).toHaveBeenCalledWith(existingOffer, 'Oferta atualizada')
   })
 
   it('ao editar preenche os campos e grava com PATCH, mostrando "Oferta atualizada"', async () => {
@@ -418,7 +416,7 @@ describe('OfferForm: gravar', () => {
     expect(path).toBe('/api/offers/o1')
     expect(init?.method).toBe('PATCH')
     expect(JSON.parse(init?.body as string)).toMatchObject({ productId: 'p1', storeId: 's1', price: '1,35', quality: 4 })
-    expect(onSaved).toHaveBeenCalledWith(updated)
+    expect(onSaved).toHaveBeenCalledWith(updated, 'Oferta atualizada')
   })
 
   it('Cancelar chama onCancel', () => {
@@ -427,5 +425,88 @@ describe('OfferForm: gravar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
 
     expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('OfferForm: oferta que já existe', () => {
+  const NOTICE = 'Já existe esta oferta (preço atual 1,29 €). Gravar atualiza o preço.'
+
+  it('avisa, sem bloquear, quando loja, marca (outras maiúsculas) e tamanho coincidem', () => {
+    mockFetch(() => json({}))
+    renderForm()
+
+    expect(screen.queryByText(NOTICE)).toBeNull()
+    type('Marca', ' cigala ')
+    expect(screen.queryByText(NOTICE)).toBeNull()
+    type('Tamanho', '1000')
+    type('Preço da embalagem', '1,19')
+    expect(screen.getByRole('status').textContent).toBe(NOTICE)
+    expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('o tamanho é comparado em unidade base (1000 g = 1 kg)', () => {
+    mockFetch(() => json({}))
+    renderForm()
+
+    type('Marca', 'Cigala')
+    type('Tamanho', '1000')
+
+    expect(screen.getByText(NOTICE)).toBeTruthy()
+    type('Tamanho', '500')
+    expect(screen.queryByText(NOTICE)).toBeNull()
+  })
+
+  it('não avisa para outra loja ou outra marca', () => {
+    mockFetch(() => json({}))
+    renderForm()
+    type('Marca', 'Bom Sucesso')
+    type('Tamanho', '1000')
+    expect(screen.getByText(NOTICE)).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Loja'), { target: { value: 's2' } })
+    expect(screen.queryByText(/Já existe esta oferta/)).toBeNull()
+    fireEvent.change(screen.getByLabelText('Loja'), { target: { value: 's1' } })
+    expect(screen.getByText(NOTICE)).toBeTruthy()
+    type('Marca', 'Outra')
+    expect(screen.queryByText(/Já existe esta oferta/)).toBeNull()
+  })
+
+  it('ao editar uma oferta não mostra o aviso', () => {
+    mockFetch(() => json({}))
+    renderForm({ offer: existingOffer })
+
+    expect(screen.queryByText(/Já existe esta oferta/)).toBeNull()
+  })
+
+  it('o registo rápido não envia observações vazias, para não apagar os detalhes guardados', async () => {
+    const fetchMock = mockFetch(() => json({ offer: existingOffer, created: false }, 200))
+    renderForm()
+
+    type('Marca', 'Cigala')
+    type('Preço da embalagem', '1,19')
+    type('Tamanho', '1')
+    fireEvent.change(screen.getByLabelText('Unidade'), { target: { value: 'kg' } })
+    save()
+
+    await screen.findByText('Oferta atualizada')
+    const sent = JSON.parse(writes(fetchMock)[0]?.[1]?.body as string)
+    expect(sent).not.toHaveProperty('notes')
+    expect(sent).not.toHaveProperty('quality')
+    expect(sent).not.toHaveProperty('nutrition')
+  })
+
+  it('envia as observações quando foram escritas', async () => {
+    const fetchMock = mockFetch(() => json({ offer: existingOffer, created: true }, 201))
+    renderForm()
+
+    type('Marca', 'Nova')
+    type('Preço da embalagem', '1,19')
+    type('Tamanho', '1')
+    fireEvent.change(screen.getByLabelText('Unidade'), { target: { value: 'kg' } })
+    fireEvent.change(screen.getByLabelText('Observações'), { target: { value: ' pacote azul ' } })
+    save()
+
+    await screen.findByText('Oferta criada')
+    expect(JSON.parse(writes(fetchMock)[0]?.[1]?.body as string)).toMatchObject({ notes: 'pacote azul' })
   })
 })

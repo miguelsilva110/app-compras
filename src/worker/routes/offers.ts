@@ -87,9 +87,9 @@ export function offersRoutes() {
           priceMode: fields.priceMode,
           priceCents: fields.priceCents,
           pricePerBaseCents: fields.pricePerBaseCents,
-          nutrition: fields.nutrition,
-          quality: fields.quality,
-          notes: fields.notes,
+          ...(input.nutrition !== undefined && { nutrition: fields.nutrition }),
+          ...(input.quality !== undefined && { quality: fields.quality }),
+          ...(input.notes !== undefined && { notes: fields.notes }),
           updatedAt: fields.updatedAt,
         },
       })

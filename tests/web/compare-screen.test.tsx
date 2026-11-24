@@ -246,6 +246,42 @@ describe('ProductScreen: detalhe', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Adicionar oferta' }))
   })
 
+  it('depois de gravar, a mensagem "Oferta criada" fica visível com o formulário fechado e some na ação seguinte', async () => {
+    mockFetch((method, path) =>
+      method === 'POST' && path === '/api/offers' ? json({ offer: { ...base, id: 'o9', productId: 'p3' }, created: true }, 201) : undefined,
+    )
+    renderScreen(<ProductScreen />)
+    openProduct('Ovos')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar oferta' }))
+    fireEvent.change(screen.getByLabelText('Marca'), { target: { value: 'Campo' } })
+    fireEvent.change(screen.getByLabelText('Preço da embalagem'), { target: { value: '2,10' } })
+    fireEvent.change(screen.getByLabelText('Tamanho'), { target: { value: '12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(screen.queryByLabelText('Marca')).toBeNull())
+    expect(screen.getByRole('status').textContent).toBe('Oferta criada')
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Adicionar oferta' })[0] as HTMLElement)
+    expect(screen.queryByText('Oferta criada')).toBeNull()
+  })
+
+  it('depois de atualizar uma oferta existente mostra "Oferta atualizada" com o formulário fechado', async () => {
+    mockFetch((method, path) => (method === 'POST' && path === '/api/offers' ? json({ offer: base, created: false }, 200) : undefined))
+    renderScreen(<ProductScreen />)
+    openProduct('Arroz')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar oferta' }))
+    fireEvent.change(screen.getByLabelText('Marca'), { target: { value: 'cigala' } })
+    fireEvent.change(screen.getByLabelText('Preço da embalagem'), { target: { value: '1,10' } })
+    fireEvent.change(screen.getByLabelText('Tamanho'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('Unidade'), { target: { value: 'kg' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(screen.queryByLabelText('Marca')).toBeNull())
+    expect(screen.getByRole('status').textContent).toBe('Oferta atualizada')
+  })
+
   it('editar uma oferta abre o formulário preenchido e devolve o foco ao botão de editar', () => {
     mockFetch()
     renderScreen(<ProductScreen />)

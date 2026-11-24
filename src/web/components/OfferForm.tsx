@@ -1,13 +1,13 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import type { Nutrition, Offer, Product, Unit, UnitKind } from '../../shared/types'
-import { formatEuro, isUnitCompatible, normalizeBrand, parsePriceInput, pricePerBase } from '../../shared/units'
+import { formatEuro, isUnitCompatible, normalizeBrand, parsePriceInput, pricePerBase, toBaseQty } from '../../shared/units'
 import { UnauthorizedError } from '../api'
 import { useAppData } from '../appData'
 
 type Props = {
   product: Product
   offer?: Offer
-  onSaved: (offer: Offer) => void
+  onSaved: (offer: Offer, message: string) => void
   onCancel: () => void
 }
 
@@ -105,6 +105,19 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
           : null
         : priceCents
 
+  const packQtyBase = mode === 'per_base' ? 0 : packQty !== null && packQty > 0 ? toBaseQty(packQty, packUnit) : null
+  const brandNorm = normalizeBrand(brand)
+  const existing =
+    offer || !brandNorm || packQtyBase === null
+      ? undefined
+      : snapshot.offers.find(
+          (other) =>
+            other.productId === product.id &&
+            other.storeId === storeId &&
+            normalizeBrand(other.brand) === brandNorm &&
+            (other.packQty !== null && other.packUnit !== null ? toBaseQty(other.packQty, other.packUnit) : 0) === packQtyBase,
+        )
+
   const nutritionErrors: Record<string, string> = {}
   for (const { key, label } of NUTRITION_FIELDS) {
     const text = nutrition[key]?.trim() ?? ''
@@ -135,8 +148,8 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
       brand: brand.trim(),
       priceMode: mode === 'per_base' ? 'per_base' : 'pack',
       price: price.trim(),
-      notes: notes.trim(),
     }
+    if (offer || notes.trim()) body.notes = notes.trim()
     if (mode !== 'per_base') {
       body.packQty = packQty
       body.packUnit = packUnit
@@ -175,7 +188,7 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
         if (result.created) message = 'Oferta criada'
       }
       setDone(message)
-      onSaved(saved)
+      onSaved(saved, message)
     } catch (error) {
       if (!(error instanceof UnauthorizedError)) setFailure(errorMessage(error))
     } finally {
@@ -387,6 +400,11 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
         </fieldset>
       </details>
 
+      {existing && (
+        <p className="notice" role="status">
+          Já existe esta oferta (preço atual {formatEuro(existing.priceCents)}). Gravar atualiza o preço.
+        </p>
+      )}
       {failure && (
         <p className="error" role="alert">
           {failure}

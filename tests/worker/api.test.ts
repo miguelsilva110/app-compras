@@ -360,7 +360,7 @@ describe('ofertas', () => {
     await errorOf(res, 400)
   })
 
-  it('mesma oferta com marca "MIMOSA " atualiza em vez de duplicar', async () => {
+  it('mesma oferta com marca "MIMOSA " atualiza o preço e os campos enviados em vez de duplicar', async () => {
     const store = await newStore(a)
     const product = await newProduct(a, 'Leite', 'volume')
     const first = await newOffer(a, product.id, store.id, {
@@ -398,6 +398,95 @@ describe('ofertas', () => {
     })
     expect(second.offer.updatedAt >= first.offer.updatedAt).toBe(true)
     expect((await snapshot(a)).offers).toHaveLength(1)
+  })
+
+  it('segundo POST sem nutrição, qualidade e observações mantém os valores guardados', async () => {
+    const store = await newStore(a)
+    const product = await newProduct(a, 'Leite', 'volume')
+    const first = await newOffer(a, product.id, store.id, {
+      brand: 'Mimosa',
+      price: '0,90',
+      packQty: 1,
+      packUnit: 'l',
+      nutrition: { fat: 1.6, protein: 3.2 },
+      quality: 4,
+      notes: 'o das embalagens verdes',
+    })
+
+    const res = await a.post('/api/offers', {
+      productId: product.id,
+      storeId: store.id,
+      brand: 'Mimosa',
+      priceMode: 'pack',
+      price: '0,79',
+      packQty: 1,
+      packUnit: 'l',
+    })
+    const second = await created<{ offer: Offer; created: boolean }>(res, 200)
+    expect(second.created).toBe(false)
+    expect(second.offer).toMatchObject({
+      id: first.offer.id,
+      priceCents: 79,
+      pricePerBaseCents: 79,
+      nutrition: { fat: 1.6, protein: 3.2 },
+      quality: 4,
+      notes: 'o das embalagens verdes',
+    })
+    const [stored] = (await snapshot(a)).offers
+    expect(stored).toMatchObject({ priceCents: 79, nutrition: { fat: 1.6, protein: 3.2 }, quality: 4, notes: 'o das embalagens verdes' })
+  })
+
+  it('segundo POST com nova qualidade atualiza só a qualidade e mantém o resto', async () => {
+    const store = await newStore(a)
+    const product = await newProduct(a, 'Leite', 'volume')
+    await newOffer(a, product.id, store.id, {
+      brand: 'Mimosa',
+      price: '0,90',
+      packQty: 1,
+      packUnit: 'l',
+      nutrition: { fat: 1.6 },
+      quality: 2,
+      notes: 'guardada',
+    })
+
+    const res = await a.post('/api/offers', {
+      productId: product.id,
+      storeId: store.id,
+      brand: 'Mimosa',
+      priceMode: 'pack',
+      price: '0,90',
+      packQty: 1,
+      packUnit: 'l',
+      quality: 5,
+    })
+    const second = await created<{ offer: Offer; created: boolean }>(res, 200)
+    expect(second.offer).toMatchObject({ quality: 5, nutrition: { fat: 1.6 }, notes: 'guardada' })
+  })
+
+  it('PATCH continua a limpar nutrição, qualidade e observações quando omitidas', async () => {
+    const store = await newStore(a)
+    const product = await newProduct(a, 'Leite', 'volume')
+    const { offer } = await newOffer(a, product.id, store.id, {
+      brand: 'Mimosa',
+      packQty: 1,
+      packUnit: 'l',
+      nutrition: { fat: 1.6 },
+      quality: 2,
+      notes: 'guardada',
+    })
+    const patched = await created<Offer>(
+      a.patch(`/api/offers/${offer.id}`, {
+        productId: product.id,
+        storeId: store.id,
+        brand: 'Mimosa',
+        priceMode: 'pack',
+        price: '0,95',
+        packQty: 1,
+        packUnit: 'l',
+      }),
+      200,
+    )
+    expect(patched).toMatchObject({ nutrition: null, quality: null, notes: '' })
   })
 
   it('tamanhos de embalagem diferentes são ofertas diferentes', async () => {

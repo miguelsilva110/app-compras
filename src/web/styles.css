@@ -385,6 +385,13 @@ legend {
   margin-bottom: 0.5rem;
 }
 
+.notice {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
 .success {
   margin: 0;
   padding: 0.75rem;

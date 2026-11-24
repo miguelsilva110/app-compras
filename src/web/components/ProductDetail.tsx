@@ -18,6 +18,7 @@ export function ProductDetail({ product, onBack }: Props) {
   const [panel, setPanel] = useState<Panel>(null)
   const [name, setName] = useState(product.name)
   const [form, setForm] = useState<{ offer?: Offer } | null>(null)
+  const [status, setStatus] = useState<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const formRef = useRef<HTMLDivElement>(null)
   const addRef = useRef<HTMLButtonElement>(null)
@@ -47,17 +48,24 @@ export function ProductDetail({ product, onBack }: Props) {
 
   const openForm = (event: MouseEvent<HTMLElement>, offer?: Offer) => {
     trigger.current = event.currentTarget
+    setStatus(null)
     setForm({ offer })
   }
   const closeForm = () => setForm(null)
+  const saved = (_offer: Offer, message: string) => {
+    setStatus(message)
+    closeForm()
+  }
 
   const choose = (body: { kind: 'offer'; offerId: string } | { kind: 'cheapest' }) =>
     run(async () => {
+      setStatus(null)
       await mutate('PUT', `/api/choices/${product.id}`, body)
     })
 
   const deleteOffer = async (offer: Offer) => {
     const ok = await run(async () => {
+      setStatus(null)
       await mutate('DELETE', `/api/offers/${offer.id}`)
     })
     if (ok) headingRef.current?.focus()
@@ -69,6 +77,7 @@ export function ProductDetail({ product, onBack }: Props) {
     const next = name.trim()
     if (!next) return
     void run(async () => {
+      setStatus(null)
       await mutate('PATCH', `/api/products/${product.id}`, { name: next })
       setPanel(null)
       headingRef.current?.focus()
@@ -157,13 +166,19 @@ export function ProductDetail({ product, onBack }: Props) {
 
       <h2>Ofertas</h2>
 
+      {status && (
+        <p className="success" role="status">
+          {status}
+        </p>
+      )}
+
       {form && (
         <div ref={formRef} tabIndex={-1} className="form-panel">
           <OfferForm
             key={form.offer?.id ?? `new-${product.id}`}
             product={product}
             offer={form.offer}
-            onSaved={closeForm}
+            onSaved={saved}
             onCancel={closeForm}
           />
         </div>
