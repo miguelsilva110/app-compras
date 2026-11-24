@@ -9,6 +9,7 @@ import { MergeProduct } from './MergeProduct'
 import { OfferActions } from './OfferActions'
 import { OfferForm } from './OfferForm'
 import { OfferHistory } from './OfferHistory'
+import { PhotoField } from './PhotoField'
 import { OfferRow } from './OfferRow'
 import { ProductFields } from './ProductFields'
 import { ProductIcon } from './ProductIcon'
@@ -122,7 +123,7 @@ export function ProductDetail({ product, onBack, onOpen }: Props) {
         Voltar aos produtos
       </button>
       <h1 ref={headingRef} tabIndex={-1}>
-        <ProductIcon product={product} />
+        <ProductIcon product={product} large />
         {product.name}
       </h1>
       <p className="muted">
@@ -151,6 +152,7 @@ export function ProductDetail({ product, onBack, onOpen }: Props) {
         </form>
       ) : panel === 'details' ? (
         <form className="form" onSubmit={saveDetails}>
+          <PhotoField product={product} />
           <ProductFields idPrefix="detail" name={product.name} categoryId={categoryId} emoji={emoji} onCategory={setCategoryId} onEmoji={setEmoji} />
           <div className="actions">
             <button type="submit" className="button primary" disabled={busy}>

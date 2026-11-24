@@ -12,7 +12,7 @@ export const getDb = (c: AppContext) => drizzle(c.env.DB)
 
 export type Db = ReturnType<typeof getDb>
 
-export function fail(status: 400 | 404 | 409 | 415, message: string): never {
+export function fail(status: 400 | 403 | 404 | 409 | 415, message: string): never {
   throw new HTTPException(status, { res: Response.json({ error: message }, { status }) })
 }
 

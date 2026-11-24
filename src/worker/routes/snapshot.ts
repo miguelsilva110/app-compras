@@ -2,7 +2,7 @@ import { asc, eq, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import type { Snapshot } from '../../shared/types'
 import type { AppBindings } from '../auth'
-import { categories, choices, listItems, offers, products, stores } from '../db/schema'
+import { categories, choices, listItems, offers, productPhotos, products, stores } from '../db/schema'
 import { getDb } from './http'
 import type { Db } from './http'
 import { toOffer } from './offers'
@@ -26,8 +26,10 @@ export async function loadSnapshot(db: Db, groupId: string): Promise<Snapshot> {
         kind: products.kind,
         categoryId: products.categoryId,
         emoji: products.emoji,
+        photoVersion: productPhotos.updatedAt,
       })
       .from(products)
+      .leftJoin(productPhotos, eq(productPhotos.productId, products.id))
       .where(eq(products.groupId, groupId))
       .orderBy(sql`lower(${products.name})`, asc(products.id)),
     db.select().from(offers).where(eq(offers.groupId, groupId)).orderBy(asc(offers.productId), asc(offers.id)),
@@ -46,7 +48,7 @@ export async function loadSnapshot(db: Db, groupId: string): Promise<Snapshot> {
   const snapshot: Snapshot = {
     stores: storeRows,
     categories: categoryRows,
-    products: productRows,
+    products: productRows.map(({ photoVersion, ...product }) => (photoVersion ? { ...product, photoVersion } : product)),
     offers: offerRows.map(toOffer),
     choices: choiceRows,
     listItems: itemRows,
