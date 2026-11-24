@@ -14,9 +14,21 @@ const db = () =>
     },
   })
 
+// A cópia guardada antes de uma atualização pode não ter os campos mais recentes.
+export function normalizeSnapshot(raw: Partial<Snapshot>): Snapshot {
+  return {
+    stores: raw.stores ?? [],
+    categories: raw.categories ?? [],
+    products: (raw.products ?? []).map((p) => ({ ...p, categoryId: p.categoryId ?? null, emoji: p.emoji ?? null })),
+    offers: (raw.offers ?? []).map((o) => ({ ...o, previousPriceCents: o.previousPriceCents ?? null, priceChangedAt: o.priceChangedAt ?? null })),
+    choices: raw.choices ?? [],
+    listItems: raw.listItems ?? [],
+  }
+}
+
 export async function loadLocalSnapshot(): Promise<Snapshot | null> {
   const stored = (await (await db()).get(STORE, KEY)) as StoredSnapshot | undefined
-  return stored?.snapshot ?? null
+  return stored ? normalizeSnapshot(stored.snapshot) : null
 }
 
 export async function saveLocalSnapshot(snapshot: Snapshot): Promise<void> {

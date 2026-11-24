@@ -241,3 +241,21 @@ describe('mutateWithStatus', () => {
     expect((await mutateWithStatus('DELETE', '/api/stores/s1')).refreshed).toBe(false)
   })
 })
+
+describe('cópia local antiga', () => {
+  it('abre uma cópia sem categories, emoji nem previousPriceCents com valores por omissão', async () => {
+    const old = {
+      stores: [{ id: 's1', name: 'Lidl' }],
+      products: [{ id: 'p1', name: 'Leite', kind: 'volume' }],
+      offers: [{ id: 'o1', productId: 'p1', storeId: 's1', brand: '', packQty: 1, packUnit: 'l', priceMode: 'pack', priceCents: 79, pricePerBaseCents: 79, nutrition: null, quality: null, notes: '', updatedAt: '2026-01-01T00:00:00.000Z' }],
+      choices: [],
+      listItems: [],
+    } as unknown as Snapshot
+    await saveLocalSnapshot(old)
+
+    const loaded = await loadLocalSnapshot()
+    expect(loaded?.categories).toEqual([])
+    expect(loaded?.products[0]).toMatchObject({ categoryId: null, emoji: null })
+    expect(loaded?.offers[0]).toMatchObject({ previousPriceCents: null, priceChangedAt: null })
+  })
+})
