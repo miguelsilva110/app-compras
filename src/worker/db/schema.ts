@@ -219,3 +219,19 @@ export const productPhotos = sqliteTable('product_photos', {
   data: text('data').notNull(),
   updatedAt: text('updated_at').notNull(),
 })
+
+export const groupInvites = sqliteTable(
+  'group_invites',
+  {
+    id: text('id').primaryKey(),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    invitedBy: text('invited_by')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: text('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('group_invites_group_email').on(t.groupId, t.email), index('group_invites_email_idx').on(t.email)],
+)

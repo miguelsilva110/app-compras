@@ -1,5 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm'
-import { categories, groupMembers, groups, users } from './db/schema'
+import { categories, groupInvites, groupMembers, groups, users } from './db/schema'
 import type { Db } from './routes/http'
 
 export const DEFAULT_CATEGORIES = [
@@ -46,4 +46,42 @@ export async function ensureGroup(db: Db, userId: string): Promise<{ groupId: st
     ...seedCategories,
   ])
   return { groupId, created: createdGroup.length > 0 }
+}
+
+export type Membership = { groupId: string; role: 'owner' | 'member' }
+
+// Quem pertence a um grupo como convidado (member) vê esse grupo; senão vê o próprio.
+export async function activeMembership(db: Db, userId: string): Promise<Membership | undefined> {
+  const [row] = await db
+    .select({ groupId: groupMembers.groupId, role: groupMembers.role })
+    .from(groupMembers)
+    .where(eq(groupMembers.userId, userId))
+    .orderBy(sql`CASE WHEN ${groupMembers.role} = 'member' THEN 0 ELSE 1 END`, sql`${groupMembers.joinedAt} DESC`)
+    .limit(1)
+  return row
+}
+
+export async function isGuestMember(db: Db, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ groupId: groupMembers.groupId })
+    .from(groupMembers)
+    .where(and(eq(groupMembers.userId, userId), eq(groupMembers.role, 'member')))
+    .limit(1)
+  return Boolean(row)
+}
+
+export async function hasPendingInvite(db: Db, email: string): Promise<boolean> {
+  const [row] = await db.select({ id: groupInvites.id }).from(groupInvites).where(eq(groupInvites.email, email.trim().toLowerCase())).limit(1)
+  return Boolean(row)
+}
+
+export async function acceptInvites(db: Db, userId: string, email: string): Promise<void> {
+  const invites = await db.select().from(groupInvites).where(eq(groupInvites.email, email.trim().toLowerCase()))
+  if (invites.length === 0) return
+  const now = new Date().toISOString()
+  const [first, ...rest] = invites.flatMap((invite) => [
+    db.insert(groupMembers).values({ groupId: invite.groupId, userId, role: 'member', joinedAt: now }).onConflictDoNothing(),
+    db.delete(groupInvites).where(eq(groupInvites.id, invite.id)),
+  ])
+  await db.batch([first!, ...rest])
 }

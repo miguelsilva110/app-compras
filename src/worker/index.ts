@@ -3,6 +3,7 @@ import { HTTPException } from 'hono/http-exception'
 import { authRoutes, exchangeGoogleCode, requireUser } from './auth'
 import type { AppBindings, ExchangeGoogleCode } from './auth'
 import { aiRoutes } from './routes/ai'
+import { groupRoutes } from './routes/group'
 import { categoriesRoutes } from './routes/categories'
 import { choicesRoutes } from './routes/choices'
 import { requireJsonBody } from './routes/http'
@@ -36,6 +37,7 @@ export function createApp(deps: AppDeps = {}) {
   app.route('/api/choices', choicesRoutes())
   app.route('/api/list', listRoutes())
   app.route('/api/purchases', purchasesRoutes())
+  app.route('/api/group', groupRoutes())
   app.route('/api/ai', aiRoutes({ fetch: deps.aiFetch }))
 
   app.notFound((c) => c.json({ error: 'Não encontrado' }, 404))

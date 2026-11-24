@@ -1,12 +1,12 @@
 import { decodeIdToken, generateCodeVerifier, generateState, Google } from 'arctic'
-import { and, asc, eq, gt } from 'drizzle-orm'
+import { and, eq, gt } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import type { Context, MiddlewareHandler } from 'hono'
-import { groupMembers, sessions, users } from './db/schema'
+import { sessions, users } from './db/schema'
 import type { Env } from './env'
-import { ensureGroup } from './groups'
+import { acceptInvites, activeMembership, ensureGroup, hasPendingInvite, isGuestMember } from './groups'
 
 export type GoogleProfile = { email: string; name: string; emailVerified: boolean }
 
@@ -14,7 +14,7 @@ export type ExchangeGoogleCode = (env: Env, code: string, codeVerifier: string) 
 
 export type SessionUser = { id: string; email: string; name: string }
 
-export type AppBindings = { Bindings: Env; Variables: { user: SessionUser; groupId: string } }
+export type AppBindings = { Bindings: Env; Variables: { user: SessionUser; groupId: string; groupRole: 'owner' | 'member' } }
 
 const SESSION_COOKIE = 'session'
 const STATE_COOKIE = 'oauth_state'
@@ -68,15 +68,11 @@ export const requireUser: MiddlewareHandler<AppBindings> = async (c, next) => {
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
       .where(and(eq(sessions.id, tokenHash), gt(sessions.expiresAt, Date.now())))
-    if (row && isEmailAllowed(c.env.ALLOWED_EMAILS, row.email)) {
-      const [membership] = await db
-        .select({ groupId: groupMembers.groupId })
-        .from(groupMembers)
-        .where(eq(groupMembers.userId, row.id))
-        .orderBy(asc(groupMembers.joinedAt))
-        .limit(1)
+    if (row && (isEmailAllowed(c.env.ALLOWED_EMAILS, row.email) || (await isGuestMember(db, row.id)))) {
+      const membership = (await activeMembership(db, row.id)) ?? { groupId: (await ensureGroup(db, row.id)).groupId, role: 'owner' as const }
       c.set('user', row)
-      c.set('groupId', membership?.groupId ?? (await ensureGroup(db, row.id)).groupId)
+      c.set('groupId', membership.groupId)
+      c.set('groupRole', membership.role)
       return next()
     }
     if (row) await db.delete(sessions).where(eq(sessions.id, tokenHash))
@@ -122,20 +118,24 @@ export function authRoutes(deps: { exchangeGoogleCode: ExchangeGoogleCode }) {
     if (!profile.emailVerified) {
       return loginFailure(c, 'email_nao_verificado')
     }
-    if (!isEmailAllowed(c.env.ALLOWED_EMAILS, profile.email)) {
-      return loginFailure(c, 'nao_autorizado')
-    }
-
     const db = drizzle(c.env.DB)
     const email = profile.email.trim().toLowerCase()
     const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email))
+    const allowed =
+      isEmailAllowed(c.env.ALLOWED_EMAILS, email) ||
+      (await hasPendingInvite(db, email)) ||
+      (existing !== undefined && (await isGuestMember(db, existing.id)))
+    if (!allowed) {
+      return loginFailure(c, 'nao_autorizado')
+    }
     const userId = existing?.id ?? crypto.randomUUID()
     if (existing) {
       await db.update(users).set({ name: profile.name }).where(eq(users.id, userId))
     } else {
       await db.insert(users).values({ id: userId, email, name: profile.name })
     }
-    await ensureGroup(db, userId)
+    await acceptInvites(db, userId, email)
+    if (!(await activeMembership(db, userId))) await ensureGroup(db, userId)
 
     const token = toBase64Url(crypto.getRandomValues(new Uint8Array(32)))
     await db.insert(sessions).values({

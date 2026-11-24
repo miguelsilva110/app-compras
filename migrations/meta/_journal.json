@@ -50,6 +50,13 @@
       "when": 1795541368380,
       "tag": "0006_product_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1795541544396,
+      "tag": "0007_group_invites",
+      "breakpoints": true
     }
   ]
 }

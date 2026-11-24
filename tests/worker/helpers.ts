@@ -18,6 +18,8 @@ import type { GoogleProfile } from '../../src/worker/auth'
 
 export const USER_A: GoogleProfile = { email: 'ana@example.com', name: 'Ana', emailVerified: true }
 export const USER_B: GoogleProfile = { email: 'maria@example.com', name: 'Maria', emailVerified: true }
+// Fora de ALLOWED_EMAILS: só entra com convite.
+export const USER_C: GoogleProfile = { email: 'convidado@example.com', name: 'Convidado', emailVerified: true }
 
 export const db = drizzle(env.DB)
 
