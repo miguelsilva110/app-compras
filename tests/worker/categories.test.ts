@@ -136,4 +136,30 @@ describe('categorias', () => {
 
     expect((await a.patch(`/api/products/${product.id}`, {})).status).toBe(400)
   })
+
+  it('PATCH de categoria é parcial: só nome mantém o emoji, só emoji mantém o nome, null limpa', async () => {
+    const a = clientFor(await createSession(USER_A))
+    const category = (await (await a.post('/api/categories', { name: 'Congelados', emoji: '🧊' })).json()) as Category
+
+    const renamed = await a.patch(`/api/categories/${category.id}`, { name: 'Gelados' })
+    expect(await renamed.json()).toEqual({ id: category.id, name: 'Gelados', emoji: '🧊' })
+
+    const emojiOnly = await a.patch(`/api/categories/${category.id}`, { emoji: '🍦' })
+    expect(await emojiOnly.json()).toEqual({ id: category.id, name: 'Gelados', emoji: '🍦' })
+
+    const cleared = await a.patch(`/api/categories/${category.id}`, { emoji: null })
+    expect(await cleared.json()).toEqual({ id: category.id, name: 'Gelados', emoji: null })
+
+    expect((await a.patch(`/api/categories/${category.id}`, {})).status).toBe(400)
+  })
+
+  it('outro grupo recebe 404 ao editar ou apagar a categoria, mesmo com nome em conflito', async () => {
+    const a = clientFor(await createSession(USER_A))
+    const b = clientFor(await createSession(USER_B))
+    const category = (await (await a.post('/api/categories', { name: 'Congelados' })).json()) as Category
+
+    expect((await b.patch(`/api/categories/${category.id}`, { name: 'Bebidas' })).status).toBe(404)
+    expect((await b.del(`/api/categories/${category.id}`)).status).toBe(404)
+    expect((await snapshotOf(a)).categories.some((c) => c.id === category.id)).toBe(true)
+  })
 })

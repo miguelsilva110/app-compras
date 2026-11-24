@@ -16,6 +16,10 @@ const normalize = (name: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
+const categoryPatch = categoryInput
+  .partial()
+  .refine((p) => p.name !== undefined || p.emoji !== undefined, { message: 'Indique o que alterar.' })
+
 async function assertNameFree(db: Db, groupId: string, name: string, exceptId?: string) {
   const rows = await db
     .select({ name: categories.name })
@@ -48,14 +52,23 @@ export function categoriesRoutes() {
   })
 
   routes.patch('/:id', async (c) => {
-    const input = parseInput(categoryInput, await readJson(c))
+    const patch = parseInput(categoryPatch, await readJson(c))
     const db = getDb(c)
     const groupId = c.get('groupId')
     const id = c.req.param('id')
-    await assertNameFree(db, groupId, input.name, id)
+    const [current] = await db
+      .select()
+      .from(categories)
+      .where(and(eq(categories.id, id), eq(categories.groupId, groupId)))
+      .limit(1)
+    if (!current) fail(NOT_FOUND.status, NOT_FOUND.message)
+    if (patch.name !== undefined) await assertNameFree(db, groupId, patch.name, id)
     const [row] = await db
       .update(categories)
-      .set({ name: input.name, emoji: input.emoji ?? null })
+      .set({
+        name: patch.name ?? current.name,
+        emoji: patch.emoji === undefined ? current.emoji : patch.emoji,
+      })
       .where(and(eq(categories.id, id), eq(categories.groupId, groupId)))
       .returning({ id: categories.id, name: categories.name, emoji: categories.emoji })
     if (!row) fail(NOT_FOUND.status, NOT_FOUND.message)
