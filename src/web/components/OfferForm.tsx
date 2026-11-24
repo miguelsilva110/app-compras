@@ -2,7 +2,7 @@ import { useId, useRef, useState, type FormEvent } from 'react'
 import type { Nutrition, Offer, Product, Unit, UnitKind } from '../../shared/types'
 import { formatEuro, isUnitCompatible, normalizeBrand, parsePriceInput, pricePerBase, toBaseQty } from '../../shared/units'
 import { UnauthorizedError, api } from '../api'
-import { photoToBase64 } from '../photo'
+import { THUMBNAIL_SIDE, photoToBase64, type PhotoData } from '../photo'
 import { useAppData } from '../appData'
 
 type Props = {
@@ -83,6 +83,8 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
   const [failure, setFailure] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const submitting = useRef(false)
+  const [thumb, setThumb] = useState<PhotoData | null>(null)
+  const [useAsProductPhoto, setUseAsProductPhoto] = useState(false)
   const [reading, setReading] = useState(false)
   const [aiNote, setAiNote] = useState<string | null>(null)
 
@@ -174,6 +176,10 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
     setFailure(null)
     try {
       const photo = await photoToBase64(file)
+      if (!product.photoVersion) {
+        setThumb(await photoToBase64(file, THUMBNAIL_SIDE))
+        setUseAsProductPhoto(false)
+      }
       const result = await api.send<{
         brand?: string
         price?: string
@@ -237,6 +243,13 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
         saved = result.offer
         if (result.created) message = 'Oferta criada'
       }
+      if (useAsProductPhoto && thumb && !product.photoVersion) {
+        try {
+          await mutate('PUT', `/api/products/${product.id}/photo`, thumb)
+        } catch {
+          // a oferta já está guardada; a foto do produto pode ser adicionada depois
+        }
+      }
       setDone(message)
       onSaved(saved, message)
     } catch (error) {
@@ -277,6 +290,12 @@ export function OfferForm({ product, offer, onSaved, onCancel }: Props) {
           <p className="notice" role="status">
             {aiNote}
           </p>
+        )}
+        {thumb && !product.photoVersion && (
+          <label className="choice">
+            <input type="checkbox" checked={useAsProductPhoto} onChange={(event) => setUseAsProductPhoto(event.target.checked)} />
+            Usar também como foto do produto
+          </label>
         )}
       </div>
 

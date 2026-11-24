@@ -16,6 +16,17 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }: { url: URL }) => /^\/api\/products\/[^/]+\/photo$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'product-photos',
+              expiration: { maxEntries: 500 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
       },
     }),
   ],

@@ -1257,3 +1257,22 @@ input:focus-visible + .photo-button,
   height: auto;
   color: var(--accent);
 }
+
+.product-photo {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+  background: var(--surface);
+}
+.product-photo.large {
+  width: 96px;
+  height: 96px;
+}
+.photo-field {
+  display: grid;
+  gap: 0.5rem;
+}
