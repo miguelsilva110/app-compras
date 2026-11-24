@@ -68,9 +68,10 @@ function fakeApi(method: string, path: string, body: any): Response {
     server.listItems = [...server.listItems, item]
     return json(item, 201)
   }
-  if (method === 'DELETE' && path === '/api/list/bought') {
+  if (method === 'POST' && path === '/api/list/checkout') {
+    if (!server.listItems.some((item) => item.bought)) return json({ error: 'Não há itens comprados.' }, 400)
     server.listItems = server.listItems.filter((item) => !item.bought)
-    return json({ ok: true })
+    return json({ ok: true, tripId: 't1', recorded: 1 })
   }
   if (method === 'PATCH' && path.startsWith('/api/list/')) {
     server.listItems = server.listItems.map((item) => (item.id === id ? { ...item, ...body } : item))
@@ -303,29 +304,73 @@ describe('ListScreen: itens', () => {
 
     expect(screen.getByText('A lista está vazia')).toBeTruthy()
     expect(screen.getByText(/Pesquise um produto/)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Limpar comprados' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Concluir compras' })).toBeNull()
   })
 })
 
-describe('ListScreen: limpar comprados', () => {
-  it('"Limpar comprados" chama DELETE /api/list/bought e só os comprados desaparecem', async () => {
+describe('ListScreen: concluir compras', () => {
+  it('"Concluir compras" envia o storeId da loja "Estou em", apaga os comprados e confirma', async () => {
     const fetchMock = mockFetch()
     renderList()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Limpar comprados' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir compras' }))
 
     await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Massa' })).toBeNull())
-    expect(writes(fetchMock)).toEqual([{ method: 'DELETE', path: '/api/list/bought', body: undefined }])
+    expect(writes(fetchMock)).toEqual([{ method: 'POST', path: '/api/list/checkout', body: { storeId: 's1' } }])
     for (const name of ['Arroz', 'Leite', 'Ovos']) expect(screen.getByRole('checkbox', { name })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Limpar comprados' })).toBeNull()
+    expect((await screen.findByRole('status')).textContent).toBe('Compras guardadas')
   })
 
-  it('o botão só aparece quando há pelo menos um item comprado', () => {
+  it('o botão está desativado sem itens comprados e o antigo "Limpar comprados" não existe', () => {
     server.listItems = server.listItems.filter((item) => !item.bought)
     mockFetch()
     renderList()
 
+    expect((screen.getByRole('button', { name: 'Concluir compras' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByRole('button', { name: 'Limpar comprados' })).toBeNull()
+  })
+
+  it('sem rede mostra o erro e mantém os itens', async () => {
+    mockFetch(() => {
+      throw new TypeError('Failed to fetch')
+    })
+    renderList()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir compras' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Sem ligação/)
+    expect(screen.getByRole('checkbox', { name: 'Massa' })).toBeTruthy()
+  })
+})
+
+describe('ListScreen: agrupar por categoria', () => {
+  beforeEach(() => {
+    server.categories = [
+      { id: 'c1', name: 'Mercearia', emoji: null },
+      { id: 'c2', name: 'Laticínios', emoji: null },
+    ]
+    server.products = server.products.map((p) => ({ ...p, categoryId: p.id === 'p2' ? 'c2' : p.id === 'p1' || p.id === 'p5' ? 'c1' : null }))
+  })
+
+  it('alternar Agrupar por muda os grupos e a escolha mantém-se', () => {
+    mockFetch()
+    renderList()
+    expect(groupHeadings()).toContain('Pingo Doce (aqui)')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Categoria' }))
+    expect(groupHeadings()).toEqual(['Laticínios', 'Mercearia', 'Sem categoria'])
+    expect(localStorage.getItem('app-compras.listGroupBy')).toBe('category')
+
+    cleanup()
+    renderList()
+    expect(groupHeadings()).toEqual(['Laticínios', 'Mercearia', 'Sem categoria'])
+  })
+
+  it('na vista por categoria a linha mostra a loja como etiqueta', () => {
+    localStorage.setItem('app-compras.listGroupBy', 'category')
+    mockFetch()
+    renderList()
+    expect(groupRows('Mercearia').join('|')).toContain('Pingo Doce')
+    expect(groupRows('Laticínios').join('|')).toContain('Lidl')
   })
 })
 

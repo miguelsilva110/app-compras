@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareOffers, groupList, resolveChoice } from '../../src/shared/compare'
+import { compareOffers, groupList, groupListByCategory, resolveChoice } from '../../src/shared/compare'
 import type { Offer, Snapshot } from '../../src/shared/types'
 
 function offer(overrides: Partial<Offer> & { id: string }): Offer {
@@ -165,5 +165,42 @@ describe('groupList', () => {
 
   it('returns no groups for an empty list', () => {
     expect(groupList({ ...snapshot, listItems: [] }, 'sA')).toEqual([])
+  })
+})
+
+describe('groupListByCategory', () => {
+  const snapshot: Snapshot = {
+    categories: [
+      { id: 'cB', name: 'Proteínas', emoji: null },
+      { id: 'cA', name: 'Laticínios', emoji: null },
+    ],
+    stores: [{ id: 's1', name: 'Lidl' }],
+    products: [
+      { id: 'p1', name: 'Frango', kind: 'weight', categoryId: 'cB', emoji: null },
+      { id: 'p2', name: 'Leite', kind: 'volume', categoryId: 'cA', emoji: null },
+      { id: 'p3', name: 'Sal', kind: 'weight', categoryId: null, emoji: null },
+      { id: 'p4', name: 'Pão', kind: 'weight', categoryId: 'apagada', emoji: null },
+    ],
+    offers: [offer({ id: 'o1', productId: 'p2', storeId: 's1', pricePerBaseCents: 100 })],
+    choices: [{ productId: 'p2', kind: 'cheapest', offerId: null }],
+    listItems: [
+      { id: 'i1', productId: 'p1', qty: 1, bought: false },
+      { id: 'i2', productId: 'p2', qty: 1, bought: false },
+      { id: 'i3', productId: 'p3', qty: 1, bought: false },
+      { id: 'i4', productId: 'p4', qty: 1, bought: false },
+      { id: 'i5', productId: 'removido', qty: 1, bought: false },
+    ],
+  }
+
+  it('agrupa por categoria por ordem alfabética e põe "Sem categoria" no fim', () => {
+    const groups = groupListByCategory(snapshot, null)
+    expect(groups.map((g) => g.categoryName)).toEqual(['Laticínios', 'Proteínas', 'Sem categoria'])
+    expect(groups[2]?.items.map((e) => e.product.id).sort()).toEqual(['p3', 'p4'])
+  })
+
+  it('cada item mantém a oferta resolvida e ignora produtos que já não existem', () => {
+    const groups = groupListByCategory(snapshot, null)
+    expect(groups[0]?.items[0]?.offer?.id).toBe('o1')
+    expect(groups.flatMap((g) => g.items).some((e) => e.item.id === 'i5')).toBe(false)
   })
 })

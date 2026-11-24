@@ -23,7 +23,7 @@ export function resolveChoice(choice: Choice | undefined, offers: Offer[]): Offe
   return compareOffers(offers)[0] ?? null
 }
 
-type GroupEntry = { item: ListItem; product: Product; offer: Offer | null }
+export type GroupEntry = { item: ListItem; product: Product; offer: Offer | null }
 type Group = { storeId: string | null; storeName: string; items: GroupEntry[] }
 
 export function groupList(snapshot: Snapshot, currentStoreId: string | null): Group[] {
@@ -58,5 +58,29 @@ export function groupList(snapshot: Snapshot, currentStoreId: string | null): Gr
 
   const unassigned = byStore.get(null)
   if (unassigned) groups.push({ storeId: null, storeName: NO_STORE_NAME, items: unassigned })
+  return groups
+}
+
+export type CategoryGroup = { categoryId: string | null; categoryName: string; items: GroupEntry[] }
+
+const NO_CATEGORY_NAME = 'Sem categoria'
+
+export function groupListByCategory(snapshot: Snapshot, currentStoreId: string | null): CategoryGroup[] {
+  const categoriesById = new Map(snapshot.categories.map((c) => [c.id, c]))
+  const byCategory = new Map<string | null, GroupEntry[]>()
+  for (const entry of groupList(snapshot, currentStoreId).flatMap((group) => group.items)) {
+    const categoryId = entry.product.categoryId !== null && categoriesById.has(entry.product.categoryId) ? entry.product.categoryId : null
+    const entries = byCategory.get(categoryId) ?? []
+    entries.push(entry)
+    byCategory.set(categoryId, entries)
+  }
+
+  const groups: CategoryGroup[] = []
+  for (const [categoryId, items] of byCategory) {
+    if (categoryId !== null) groups.push({ categoryId, categoryName: categoriesById.get(categoryId)!.name, items })
+  }
+  groups.sort((a, b) => a.categoryName.localeCompare(b.categoryName, 'pt'))
+  const none = byCategory.get(null)
+  if (none) groups.push({ categoryId: null, categoryName: NO_CATEGORY_NAME, items: none })
   return groups
 }

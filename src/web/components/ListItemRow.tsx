@@ -12,9 +12,10 @@ type Props = {
   onQty: (qty: number) => void
   onRemove: () => void
   onChooseOffer: () => void
+  storeName?: string | null
 }
 
-export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer }: Props) {
+export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer, storeName }: Props) {
   const { item, product, offer } = entry
   const nameId = useId()
   const size = offer?.priceMode === 'pack' ? formatPackSize(offer) : null
@@ -30,6 +31,7 @@ export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer }:
           </span>
           {offer && (
             <span className="list-item-offer">
+              {storeName && <span className="list-item-store">{storeName}</span>}
               {offer.brand && <span>{offer.brand}</span>}
               {size && <span>{size}</span>}
               {size && <span className="num list-item-pack">{formatEuro(offer.priceCents)}</span>}

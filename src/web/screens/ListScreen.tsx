@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react'
-import { groupList } from '../../shared/compare'
+import { useState, type CSSProperties } from 'react'
+import { groupList, groupListByCategory } from '../../shared/compare'
 import type { Product } from '../../shared/types'
 import { formatEuro } from '../../shared/units'
 import { useAppData } from '../appData'
@@ -7,6 +7,17 @@ import { AddToList } from '../components/AddToList'
 import { ListItemRow, type ListEntry } from '../components/ListItemRow'
 import { storeColor } from '../storeColor'
 import { useWrite } from '../useWrite'
+
+const GROUP_BY_KEY = 'app-compras.listGroupBy'
+type GroupBy = 'store' | 'category'
+
+function readGroupBy(): GroupBy {
+  try {
+    return localStorage.getItem(GROUP_BY_KEY) === 'category' ? 'category' : 'store'
+  } catch {
+    return 'store'
+  }
+}
 
 type Props = { onOpenProduct: (productId: string) => void }
 
@@ -27,18 +38,33 @@ function estimate(entries: ListEntry[]): Estimate {
 export function ListScreen({ onOpenProduct }: Props) {
   const { snapshot, currentStoreId, setCurrentStoreId, mutate } = useAppData()
   const { busy, error, run } = useWrite()
+  const [groupBy, setGroupByState] = useState<GroupBy>(readGroupBy)
+  const [saved, setSaved] = useState<string | null>(null)
 
   const groups = groupList(snapshot, currentStoreId).map((group) => ({
     ...group,
     items: [...group.items].sort((a, b) => Number(a.item.bought) - Number(b.item.bought)),
   }))
+  const categoryGroups = groupBy === 'category' ? groupListByCategory(snapshot, currentStoreId) : []
   const entries = groups.flatMap((group) => group.items)
   const anyBought = entries.some(({ item }) => item.bought)
   const total = estimate(entries)
   const listedIds = new Set(snapshot.listItems.map((item) => item.productId))
 
+  const setGroupBy = (next: GroupBy) => {
+    setGroupByState(next)
+    try {
+      localStorage.setItem(GROUP_BY_KEY, next)
+    } catch {
+      // sem armazenamento: a escolha vale só nesta sessão
+    }
+  }
+
+  const storeNames = new Map(snapshot.stores.map((store) => [store.id, store.name]))
+
   const write = (action: () => Promise<unknown>) => {
     if (busy) return Promise.resolve(false)
+    setSaved(null)
     return run(async () => {
       await action()
     })
@@ -62,6 +88,15 @@ export function ListScreen({ onOpenProduct }: Props) {
         </select>
       </div>
 
+      <div className="field group-by" role="group" aria-label="Agrupar por">
+        <span className="field-label">Agrupar por:</span>
+        {(['store', 'category'] as const).map((option) => (
+          <button key={option} type="button" className={`button${groupBy === option ? ' primary' : ''}`} aria-pressed={groupBy === option} onClick={() => setGroupBy(option)}>
+            {option === 'store' ? 'Loja' : 'Categoria'}
+          </button>
+        ))}
+      </div>
+
       {error && (
         <p className="error" role="alert">
           {error}
@@ -75,6 +110,28 @@ export function ListScreen({ onOpenProduct }: Props) {
           </p>
           <p className="muted">Pesquise um produto abaixo para o adicionar.</p>
         </div>
+      ) : groupBy === 'category' ? (
+        categoryGroups.map((group) => {
+          const headingId = `group-cat-${group.categoryId ?? 'none'}`
+          return (
+            <section key={headingId} className="list-group" aria-labelledby={headingId}>
+              <h2 id={headingId}>{group.categoryName}</h2>
+              <ul className="rows list-items">
+                {group.items.map((entry) => (
+                  <ListItemRow
+                    key={entry.item.id}
+                    entry={entry}
+                    storeName={entry.offer ? (storeNames.get(entry.offer.storeId) ?? null) : null}
+                    onToggle={() => void write(() => mutate('PATCH', `/api/list/${entry.item.id}`, { bought: !entry.item.bought }))}
+                    onQty={(qty) => void write(() => mutate('PATCH', `/api/list/${entry.item.id}`, { qty }))}
+                    onRemove={() => void write(() => mutate('DELETE', `/api/list/${entry.item.id}`))}
+                    onChooseOffer={() => onOpenProduct(entry.product.id)}
+                  />
+                ))}
+              </ul>
+            </section>
+          )
+        })
       ) : (
         groups.map((group) => {
           const headingId = `group-${group.storeId ?? 'none'}`
@@ -102,9 +159,25 @@ export function ListScreen({ onOpenProduct }: Props) {
         })
       )}
 
-      {anyBought && (
-        <button type="button" className="button clear-bought" onClick={() => void write(() => mutate('DELETE', '/api/list/bought'))}>
-          Limpar comprados
+      {saved && (
+        <p className="success" role="status">
+          {saved}
+        </p>
+      )}
+
+      {entries.length > 0 && (
+        <button
+          type="button"
+          className="button clear-bought"
+          disabled={busy || !anyBought}
+          onClick={() =>
+            void write(async () => {
+              await mutate('POST', '/api/list/checkout', currentStoreId ? { storeId: currentStoreId } : {})
+              setSaved('Compras guardadas')
+            })
+          }
+        >
+          Concluir compras
         </button>
       )}
 

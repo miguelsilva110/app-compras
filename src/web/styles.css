@@ -1196,3 +1196,13 @@ input:focus-visible + .photo-button,
 .emoji-option[aria-pressed='true'] {
   outline: 3px solid var(--accent, #2352d8);
 }
+
+.group-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.list-item-store {
+  font-weight: 600;
+}
