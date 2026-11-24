@@ -27,8 +27,8 @@ export function LoginScreen() {
 
   return (
     <main className="login">
-      <h1>Compras</h1>
-      <p>Compare preços, prepare a lista e escolha a loja certa para cada produto.</p>
+      <h1 className="login-title">Compras</h1>
+      <p className="login-lead">Compare preços, prepare a lista e escolha a loja certa para cada produto.</p>
       <p className="muted">Entre com a sua conta Google para ver os seus dados em qualquer telemóvel.</p>
       {error && (
         <p className="error" role="alert">

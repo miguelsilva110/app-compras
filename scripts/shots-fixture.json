@@ -1,0 +1,460 @@
+{
+  "stores": [
+    {
+      "id": "store-continente",
+      "name": "Continente"
+    },
+    {
+      "id": "store-lidl",
+      "name": "Lidl"
+    },
+    {
+      "id": "store-mercadona",
+      "name": "Mercadona"
+    }
+  ],
+  "products": [
+    {
+      "id": "p-leite",
+      "name": "Leite meio-gordo",
+      "kind": "volume"
+    },
+    {
+      "id": "p-ovos",
+      "name": "Ovos",
+      "kind": "count"
+    },
+    {
+      "id": "p-arroz",
+      "name": "Arroz carolino",
+      "kind": "weight"
+    },
+    {
+      "id": "p-atum",
+      "name": "Atum em lata",
+      "kind": "weight"
+    },
+    {
+      "id": "p-massa",
+      "name": "Massa esparguete",
+      "kind": "weight"
+    },
+    {
+      "id": "p-iogurte",
+      "name": "Iogurte natural",
+      "kind": "count"
+    },
+    {
+      "id": "p-banana",
+      "name": "Bananas",
+      "kind": "weight"
+    }
+  ],
+  "offers": [
+    {
+      "id": "offer-01",
+      "productId": "p-leite",
+      "storeId": "store-continente",
+      "brand": "Mimosa",
+      "packQty": 6,
+      "packUnit": "l",
+      "priceMode": "pack",
+      "priceCents": 594,
+      "pricePerBaseCents": 99,
+      "nutrition": {
+        "energyKcal": 46,
+        "fat": 1.6,
+        "saturates": 1.1,
+        "carbs": 4.7,
+        "sugars": 4.7,
+        "protein": 3.2,
+        "salt": 0.1
+      },
+      "quality": 4,
+      "notes": "Pack de 6, em promoção até domingo",
+      "updatedAt": "2026-11-12T10:00:00.000Z"
+    },
+    {
+      "id": "offer-02",
+      "productId": "p-leite",
+      "storeId": "store-lidl",
+      "brand": "Milbona",
+      "packQty": 1,
+      "packUnit": "l",
+      "priceMode": "pack",
+      "priceCents": 79,
+      "pricePerBaseCents": 79,
+      "nutrition": null,
+      "quality": 3,
+      "notes": "",
+      "updatedAt": "2026-11-13T10:00:00.000Z"
+    },
+    {
+      "id": "offer-03",
+      "productId": "p-leite",
+      "storeId": "store-mercadona",
+      "brand": "Hacendado",
+      "packQty": 6,
+      "packUnit": "l",
+      "priceMode": "pack",
+      "priceCents": 477,
+      "pricePerBaseCents": 79.5,
+      "nutrition": null,
+      "quality": 4,
+      "notes": "Vem em pack de 6 litros",
+      "updatedAt": "2026-11-14T10:00:00.000Z"
+    },
+    {
+      "id": "offer-04",
+      "productId": "p-leite",
+      "storeId": "store-lidl",
+      "brand": "Mimosa",
+      "packQty": 1,
+      "packUnit": "l",
+      "priceMode": "pack",
+      "priceCents": 119,
+      "pricePerBaseCents": 119,
+      "nutrition": null,
+      "quality": 4,
+      "notes": "",
+      "updatedAt": "2026-11-15T10:00:00.000Z"
+    },
+    {
+      "id": "offer-05",
+      "productId": "p-ovos",
+      "storeId": "store-continente",
+      "brand": "Continente",
+      "packQty": 12,
+      "packUnit": "un",
+      "priceMode": "pack",
+      "priceCents": 299,
+      "pricePerBaseCents": 24.916666666666668,
+      "nutrition": null,
+      "quality": 4,
+      "notes": "Classe M, ovos de solo",
+      "updatedAt": "2026-11-16T10:00:00.000Z"
+    },
+    {
+      "id": "offer-06",
+      "productId": "p-ovos",
+      "storeId": "store-lidl",
+      "brand": "Combino",
+      "packQty": 10,
+      "packUnit": "un",
+      "priceMode": "pack",
+      "priceCents": 259,
+      "pricePerBaseCents": 25.9,
+      "nutrition": null,
+      "quality": null,
+      "notes": "",
+      "updatedAt": "2026-11-17T10:00:00.000Z"
+    },
+    {
+      "id": "offer-07",
+      "productId": "p-ovos",
+      "storeId": "store-mercadona",
+      "brand": "Hacendado",
+      "packQty": 12,
+      "packUnit": "un",
+      "priceMode": "pack",
+      "priceCents": 219,
+      "pricePerBaseCents": 18.25,
+      "nutrition": {
+        "energyKcal": 143,
+        "fat": 9.5,
+        "saturates": 3.1,
+        "protein": 12.6,
+        "salt": 0.4
+      },
+      "quality": 3,
+      "notes": "",
+      "updatedAt": "2026-11-18T10:00:00.000Z"
+    },
+    {
+      "id": "offer-08",
+      "productId": "p-arroz",
+      "storeId": "store-continente",
+      "brand": "Continente",
+      "packQty": 1,
+      "packUnit": "kg",
+      "priceMode": "pack",
+      "priceCents": 139,
+      "pricePerBaseCents": 139,
+      "nutrition": null,
+      "quality": 4,
+      "notes": "",
+      "updatedAt": "2026-11-19T10:00:00.000Z"
+    },
+    {
+      "id": "offer-09",
+      "productId": "p-arroz",
+      "storeId": "store-lidl",
+      "brand": "Cigala",
+      "packQty": 2,
+      "packUnit": "kg",
+      "priceMode": "pack",
+      "priceCents": 318,
+      "pricePerBaseCents": 159,
+      "nutrition": null,
+      "quality": 5,
+      "notes": "Agulha, cozedura 12 minutos",
+      "updatedAt": "2026-11-11T10:00:00.000Z"
+    },
+    {
+      "id": "offer-10",
+      "productId": "p-arroz",
+      "storeId": "store-mercadona",
+      "brand": "Hacendado",
+      "packQty": 500,
+      "packUnit": "g",
+      "priceMode": "pack",
+      "priceCents": 79,
+      "pricePerBaseCents": 158,
+      "nutrition": null,
+      "quality": null,
+      "notes": "",
+      "updatedAt": "2026-11-12T10:00:00.000Z"
+    },
+    {
+      "id": "offer-11",
+      "productId": "p-arroz",
+      "storeId": "store-continente",
+      "brand": "Cigala",
+      "packQty": 1,
+      "packUnit": "kg",
+      "priceMode": "pack",
+      "priceCents": 189,
+      "pricePerBaseCents": 189,
+      "nutrition": {
+        "energyKcal": 351,
+        "fat": 0.6,
+        "saturates": 0.2,
+        "carbs": 78,
+        "sugars": 0.3,
+        "fibre": 1.4,
+        "protein": 7.1,
+        "salt": 0.01
+      },
+      "quality": 5,
+      "notes": "",
+      "updatedAt": "2026-11-13T10:00:00.000Z"
+    },
+    {
+      "id": "offer-12",
+      "productId": "p-atum",
+      "storeId": "store-continente",
+      "brand": "Bom Petisco",
+      "packQty": 360,
+      "packUnit": "g",
+      "priceMode": "pack",
+      "priceCents": 399,
+      "pricePerBaseCents": 1108.3333333333333,
+      "nutrition": null,
+      "quality": 4,
+      "notes": "3 latas de 120 g, em azeite",
+      "updatedAt": "2026-11-14T10:00:00.000Z"
+    },
+    {
+      "id": "offer-13",
+      "productId": "p-atum",
+      "storeId": "store-lidl",
+      "brand": "Nixe",
+      "packQty": 120,
+      "packUnit": "g",
+      "priceMode": "pack",
+      "priceCents": 99,
+      "pricePerBaseCents": 825,
+      "nutrition": null,
+      "quality": 3,
+      "notes": "",
+      "updatedAt": "2026-11-15T10:00:00.000Z"
+    },
+    {
+      "id": "offer-14",
+      "productId": "p-atum",
+      "storeId": "store-mercadona",
+      "brand": "Hacendado",
+      "packQty": 156,
+      "packUnit": "g",
+      "priceMode": "pack",
+      "priceCents": 135,
+      "pricePerBaseCents": 865.3846153846154,
+      "nutrition": {
+        "energyKcal": 198,
+        "fat": 12,
+        "saturates": 2.4,
+        "protein": 22,
+        "salt": 1.1
+      },
+      "quality": 3,
+      "notes": "",
+      "updatedAt": "2026-11-16T10:00:00.000Z"
+    },
+    {
+      "id": "offer-15",
+      "productId": "p-atum",
+      "storeId": "store-continente",
+      "brand": "Ramirez",
+      "packQty": 120,
+      "packUnit": "g",
+      "priceMode": "pack",
+      "priceCents": 249,
+      "pricePerBaseCents": 2075,
+      "nutrition": null,
+      "quality": 5,
+      "notes": "Filetes de atum em azeite virgem extra",
+      "updatedAt": "2026-11-17T10:00:00.000Z"
+    },
+    {
+      "id": "offer-16",
+      "productId": "p-massa",
+      "storeId": "store-lidl",
+      "brand": "Combino",
+      "packQty": 500,
+      "packUnit": "g",
+      "priceMode": "pack",
+      "priceCents": 69,
+      "pricePerBaseCents": 138,
+      "nutrition": null,
+      "quality": null,
+      "notes": "",
+      "updatedAt": "2026-11-18T10:00:00.000Z"
+    },
+    {
+      "id": "offer-17",
+      "productId": "p-massa",
+      "storeId": "store-continente",
+      "brand": "Milaneza",
+      "packQty": 500,
+      "packUnit": "g",
+      "priceMode": "pack",
+      "priceCents": 109,
+      "pricePerBaseCents": 218,
+      "nutrition": null,
+      "quality": 4,
+      "notes": "",
+      "updatedAt": "2026-11-19T10:00:00.000Z"
+    },
+    {
+      "id": "offer-18",
+      "productId": "p-iogurte",
+      "storeId": "store-continente",
+      "brand": "Danone",
+      "packQty": 4,
+      "packUnit": "un",
+      "priceMode": "pack",
+      "priceCents": 189,
+      "pricePerBaseCents": 47.25,
+      "nutrition": null,
+      "quality": 4,
+      "notes": "",
+      "updatedAt": "2026-11-11T10:00:00.000Z"
+    },
+    {
+      "id": "offer-19",
+      "productId": "p-banana",
+      "storeId": "store-lidl",
+      "brand": "A granel",
+      "packQty": null,
+      "packUnit": null,
+      "priceMode": "per_base",
+      "priceCents": 129,
+      "pricePerBaseCents": 129,
+      "nutrition": null,
+      "quality": 3,
+      "notes": "Preço ao quilo, ao peso",
+      "updatedAt": "2026-11-12T10:00:00.000Z"
+    },
+    {
+      "id": "offer-20",
+      "productId": "p-banana",
+      "storeId": "store-mercadona",
+      "brand": "A granel",
+      "packQty": null,
+      "packUnit": null,
+      "priceMode": "per_base",
+      "priceCents": 149,
+      "pricePerBaseCents": 149,
+      "nutrition": null,
+      "quality": null,
+      "notes": "",
+      "updatedAt": "2026-11-13T10:00:00.000Z"
+    }
+  ],
+  "choices": [
+    {
+      "productId": "p-leite",
+      "kind": "offer",
+      "offerId": "offer-01"
+    },
+    {
+      "productId": "p-ovos",
+      "kind": "cheapest",
+      "offerId": null
+    },
+    {
+      "productId": "p-atum",
+      "kind": "offer",
+      "offerId": "offer-13"
+    },
+    {
+      "productId": "p-massa",
+      "kind": "offer",
+      "offerId": "offer-16"
+    },
+    {
+      "productId": "p-iogurte",
+      "kind": "offer",
+      "offerId": "offer-18"
+    },
+    {
+      "productId": "p-banana",
+      "kind": "offer",
+      "offerId": "offer-19"
+    }
+  ],
+  "listItems": [
+    {
+      "id": "li-1",
+      "productId": "p-leite",
+      "qty": 6,
+      "bought": false
+    },
+    {
+      "id": "li-2",
+      "productId": "p-ovos",
+      "qty": 1,
+      "bought": false
+    },
+    {
+      "id": "li-3",
+      "productId": "p-atum",
+      "qty": 3,
+      "bought": false
+    },
+    {
+      "id": "li-4",
+      "productId": "p-massa",
+      "qty": 2,
+      "bought": true
+    },
+    {
+      "id": "li-5",
+      "productId": "p-iogurte",
+      "qty": 1,
+      "bought": true
+    },
+    {
+      "id": "li-6",
+      "productId": "p-banana",
+      "qty": 1,
+      "bought": false
+    },
+    {
+      "id": "li-7",
+      "productId": "p-arroz",
+      "qty": 1,
+      "bought": false
+    }
+  ]
+}

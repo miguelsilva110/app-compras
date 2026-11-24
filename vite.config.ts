@@ -10,7 +10,7 @@ export default defineConfig({
       manifest: false,
       includeAssets: ['icons/*.png', 'icons/icon.svg'],
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/auth(\/|$)/],
         cleanupOutdatedCaches: true,

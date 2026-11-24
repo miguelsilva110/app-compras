@@ -1,22 +1,27 @@
+import type { CSSProperties } from 'react'
 import { groupList } from '../../shared/compare'
 import type { Product } from '../../shared/types'
 import { formatEuro } from '../../shared/units'
 import { useAppData } from '../appData'
 import { AddToList } from '../components/AddToList'
 import { ListItemRow, type ListEntry } from '../components/ListItemRow'
+import { storeColor } from '../storeColor'
 import { useWrite } from '../useWrite'
 
 type Props = { onOpenProduct: (productId: string) => void }
 
-function estimatedTotalCents(entries: ListEntry[]): number | null {
-  const pending = entries.filter(({ item }) => !item.bought)
-  if (pending.length === 0) return null
-  let total = 0
-  for (const { item, offer } of pending) {
-    if (!offer || offer.priceMode !== 'pack') return null
-    total += offer.priceCents * item.qty
+type Estimate = { cents: number; priced: number; unpriced: number }
+
+function estimate(entries: ListEntry[]): Estimate {
+  const result: Estimate = { cents: 0, priced: 0, unpriced: 0 }
+  for (const { item, offer } of entries) {
+    if (item.bought) continue
+    if (offer && offer.priceMode === 'pack') {
+      result.cents += offer.priceCents * item.qty
+      result.priced += 1
+    } else result.unpriced += 1
   }
-  return total
+  return result
 }
 
 export function ListScreen({ onOpenProduct }: Props) {
@@ -29,7 +34,7 @@ export function ListScreen({ onOpenProduct }: Props) {
   }))
   const entries = groups.flatMap((group) => group.items)
   const anyBought = entries.some(({ item }) => item.bought)
-  const total = estimatedTotalCents(entries)
+  const total = estimate(entries)
   const listedIds = new Set(snapshot.listItems.map((item) => item.productId))
 
   const write = (action: () => Promise<unknown>) => {
@@ -73,9 +78,13 @@ export function ListScreen({ onOpenProduct }: Props) {
       ) : (
         groups.map((group) => {
           const headingId = `group-${group.storeId ?? 'none'}`
+          const here = group.storeId !== null && group.storeId === currentStoreId
+          const style = group.storeId === null ? undefined : ({ '--store': `var(--store-${storeColor(group.storeId).index})` } as CSSProperties)
+          const subtotal = estimate(group.items)
           return (
-            <section key={headingId} className="list-group" aria-labelledby={headingId}>
-              <h2 id={headingId}>{group.storeId !== null && group.storeId === currentStoreId ? `${group.storeName} (aqui)` : group.storeName}</h2>
+            <section key={headingId} className={`list-group${here ? ' here' : ''}`} style={style} aria-labelledby={headingId}>
+              <h2 id={headingId}>{here ? `${group.storeName} (aqui)` : group.storeName}</h2>
+              {subtotal.priced > 0 && <p className="num group-subtotal">{`Subtotal ${formatEuro(subtotal.cents)}`}</p>}
               <ul className="rows list-items">
                 {group.items.map((entry) => (
                   <ListItemRow
@@ -101,9 +110,14 @@ export function ListScreen({ onOpenProduct }: Props) {
 
       <AddToList products={snapshot.products} listedIds={listedIds} onAdd={addProduct} />
 
-      {total !== null && (
+      {total.priced + total.unpriced > 0 && (
         <footer className="list-footer">
-          <p>{`Total estimado: ${formatEuro(total)}`}</p>
+          <p className="visually-hidden">{`Total estimado: ${formatEuro(total.cents)}${total.unpriced > 0 ? `, mais ${total.unpriced} sem preço` : ''}`}</p>
+          <p className="list-total" aria-hidden="true">
+            <span>{total.unpriced > 0 ? `Total (${total.priced} com preço)` : 'Total estimado'}</span>
+            <span className="num list-total-amount">{formatEuro(total.cents)}</span>
+          </p>
+          {total.unpriced > 0 && <p className="muted list-total-note">{`${total.unpriced} sem preço de embalagem, não incluídos`}</p>}
         </footer>
       )}
     </section>

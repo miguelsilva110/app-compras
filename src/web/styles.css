@@ -1,34 +1,77 @@
 :root {
   color-scheme: light dark;
-  --bg: #f6f7f5;
+
+  /* Palette: shelf label. Yellow (--label) is reserved for "Mais barata" and "Escolhida". */
+  --paper: #f2f4f9;
   --surface: #ffffff;
-  --text: #1b2420;
-  --muted: #55625b;
-  --border: #c9d1cc;
-  --accent: #1b6b45;
-  --accent-text: #ffffff;
-  --danger: #b3261e;
-  --danger-text: #ffffff;
-  --banner-bg: #fff1c2;
-  --banner-text: #4a3600;
+  --ink: #111827;
+  --muted: #4b5563;
+  --border: #707a8c;
+  --rule: #d4d9e3;
+  --label: #ffd400;
+  --label-ink: #111827;
+  --saving: #1f7a4d;
+  --warn: #c23b22;
   --focus: #0a58ca;
-  --tabbar-height: 64px;
+
+  /* Store ribbon colors, one per palette index from storeColor(). */
+  --store-0: #2f5bd6;
+  --store-1: #0e7490;
+  --store-2: #8f5e00;
+  --store-3: #a8326b;
+  --store-4: #27348b;
+  --store-5: #6a6f73;
+  --store-6: #5e4636;
+  --store-7: #1c88cc;
+
+  /* Typography: one family, two widths. */
+  --font-ui: 'Barlow Semi Condensed', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-num: 'Barlow Condensed', 'Barlow Semi Condensed', system-ui, sans-serif;
+
+  /* Radius scale: small on controls, none on label and price blocks. */
+  --radius-control: 6px;
+  --radius-label: 0;
+
+  /* Names already used by the screens, pointed at the palette. */
+  --bg: var(--paper);
+  --text: var(--ink);
+  --accent: #2352d8;
+  --accent-text: #ffffff;
+  --danger: var(--warn);
+  --danger-text: #ffffff;
+  --tabbar-height: max(64px, 3.25rem);
+
+  /* Sticky stack on the list screen, all in rem so the offsets follow the text size. */
+  --select-height: max(2.75rem, 44px);
+  --select-bar: calc(var(--select-height) + 0.75rem);
+  --group-head: 4rem;
+  --list-footer: 6rem;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #101512;
-    --surface: #1a211d;
-    --text: #eef2ef;
-    --muted: #a9b5ae;
-    --border: #3a4640;
-    --accent: #5cc58c;
-    --accent-text: #08150e;
-    --danger: #ff8a80;
-    --danger-text: #2b0805;
-    --banner-bg: #4a3a05;
-    --banner-text: #fff1c2;
+    --paper: #0e1116;
+    --surface: #171b22;
+    --ink: #eef1f6;
+    --muted: #a3abb9;
+    --border: #6b7585;
+    --rule: #2a303b;
+    --saving: #4cc38a;
+    --warn: #ff8a73;
     --focus: #8ab4ff;
+    --accent: #7aa2ff;
+    --accent-text: #0e1116;
+
+    --store-0: #5b8def;
+    --store-1: #38bdd6;
+    --store-2: #dfa040;
+    --store-3: #f277b0;
+    --store-4: #b3bdff;
+    --store-5: #a9afb3;
+    --store-6: #c49a72;
+    --store-7: #5bb0f2;
+
+    --danger-text: #111827;
   }
 }
 
@@ -41,19 +84,35 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 16px;
+  font-family: var(--font-ui);
+  font-size: 100%;
   line-height: 1.45;
   -webkit-text-size-adjust: 100%;
 }
 
+body {
+  font-size: 1.0625rem;
+}
+
+.num,
+.offer-price,
+.qty-value {
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 h1 {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
   margin: 0 0 1rem;
 }
 
 h2 {
-  font-size: 1.125rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
   margin: 1.5rem 0 0.5rem;
 }
 
@@ -61,9 +120,32 @@ p {
   margin: 0 0 0.75rem;
 }
 
+strong {
+  overflow-wrap: anywhere;
+}
+
 .muted,
 .empty {
   color: var(--muted);
+}
+
+html {
+  scroll-padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
+}
+
+.list-screen .list-item input,
+.list-screen .list-item button {
+  scroll-margin-top: calc(var(--select-bar) + var(--group-head) + env(safe-area-inset-top, 0px));
+}
+
+.list-screen > .clear-bought,
+.list-screen .add-to-list input,
+.list-screen .add-to-list button {
+  scroll-margin-top: calc(var(--select-bar) + env(safe-area-inset-top, 0px));
+}
+
+html:has(.list-footer) {
+  scroll-padding-bottom: calc(var(--tabbar-height) + var(--list-footer) + env(safe-area-inset-bottom, 0px));
 }
 
 :focus-visible {
@@ -99,10 +181,11 @@ p {
 .banner {
   margin: 0;
   padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
-  background: var(--banner-bg);
-  color: var(--banner-text);
+  background: var(--ink);
+  color: var(--paper);
   text-align: center;
-  font-size: 0.9375rem;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .banner + .content {
@@ -122,9 +205,32 @@ p {
     calc(1.5rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
 }
 
+.login {
+  justify-content: flex-end;
+  padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+}
+
+.login-title {
+  margin: 0 0 1rem;
+  font-family: var(--font-num);
+  /* "Compras" is about 3.27em wide: the column (viewport minus the rem padding) divided by 3.4 never overflows. */
+  font-size: min(7rem, calc((100vw - 3rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 3.4));
+  font-weight: 800;
+  line-height: 0.9;
+  overflow-wrap: anywhere;
+}
+
+.login-lead {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
 .login .button {
   align-self: stretch;
+  min-height: 56px;
   margin-top: 0.75rem;
+  font-size: 1.125rem;
 }
 
 .button {
@@ -134,10 +240,10 @@ p {
   min-height: 44px;
   min-width: 44px;
   padding: 0.5rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
@@ -151,9 +257,29 @@ p {
 }
 
 .button.danger {
-  background: var(--danger);
-  border-color: var(--danger);
+  background: var(--warn);
+  border-color: var(--warn);
   color: var(--danger-text);
+}
+
+@media (hover: hover) {
+  .button:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+  }
+
+  .button.primary:not(:disabled):hover {
+    background: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  }
+
+  .button.danger:not(:disabled):hover {
+    background: color-mix(in srgb, var(--warn) 85%, var(--ink));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button:not(:disabled):active {
+    transform: translateY(1px);
+  }
 }
 
 .button:disabled {
@@ -165,8 +291,8 @@ input {
   min-height: 44px;
   width: 100%;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -185,7 +311,12 @@ input {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--rule);
+}
+
+.store-row {
+  padding-left: 0.75rem;
+  border-left: 0.5rem solid var(--store, var(--border));
 }
 
 .row-name {
@@ -212,19 +343,22 @@ input {
 }
 
 .inline-form input {
-  flex: 1 1 10rem;
+  flex: 1 1 min(10rem, 100%);
+  min-width: 0;
   width: auto;
 }
 
 .error {
   padding: 0.75rem;
-  border: 1px solid var(--danger);
-  border-radius: 10px;
+  border: 2px solid var(--danger);
+  border-radius: var(--radius-label);
   color: var(--danger);
+  font-weight: 600;
 }
 
 .tabbar {
   position: fixed;
+  z-index: 10;
   left: 0;
   right: 0;
   bottom: 0;
@@ -234,7 +368,7 @@ input {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   background: var(--surface);
-  border-top: 1px solid var(--border);
+  box-shadow: 0 -1px 0 var(--rule);
 }
 
 .tab {
@@ -243,21 +377,32 @@ input {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-height: var(--tabbar-height);
+  height: var(--tabbar-height);
   min-width: 44px;
-  padding: 6px 4px;
+  padding: 0.25rem 2px;
   border: 0;
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  /* Follows the text size, but never below 16px and never wider than a quarter of the screen ("Definições" is about 4.2em wide). */
+  font-size: min(1rem, max(16px, calc((25vw - 0.5rem) / 4.2)));
+  font-weight: 400;
+  line-height: 1.1;
+  white-space: nowrap;
   cursor: pointer;
 }
 
+.tab svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
 .tab[aria-current='page'] {
-  color: var(--accent);
-  box-shadow: inset 0 3px 0 var(--accent);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 4px 0 var(--accent);
 }
 
 select,
@@ -265,8 +410,8 @@ textarea {
   width: 100%;
   min-height: 44px;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -306,6 +451,8 @@ legend {
 
 .field-error {
   margin: 0;
+  padding-left: 0.5rem;
+  border-left: 3px solid var(--danger);
   color: var(--danger);
   font-weight: 600;
 }
@@ -326,8 +473,17 @@ legend {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 44px;
+  min-height: 48px;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
   cursor: pointer;
+}
+
+.choice:has(input:checked) {
+  border-color: var(--ink);
+  font-weight: 600;
 }
 
 .choice input {
@@ -340,21 +496,31 @@ legend {
 }
 
 .unit-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
   margin: 0;
-  min-height: 1.45em;
+  min-height: 2rem;
+  line-height: 1.2;
+}
+
+.unit-price .num {
+  font-size: 1.5rem;
 }
 
 .quality-buttons {
-  display: flex;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-control);
+  overflow: hidden;
 }
 
 .quality-button {
-  flex: 1;
   min-width: 44px;
   min-height: 44px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border: 0;
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -362,15 +528,28 @@ legend {
   cursor: pointer;
 }
 
+.quality-button + .quality-button {
+  border-left: 2px solid var(--border);
+}
+
 .quality-button[aria-pressed='true'] {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-text);
+}
+
+.quality-button:focus-visible,
+.segmented button:focus-visible {
+  outline-offset: -5px;
+}
+
+.quality-button[aria-pressed='true']:focus-visible,
+.segmented button[aria-pressed='true']:focus-visible {
+  outline-color: var(--paper);
 }
 
 .hint {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .details > summary {
@@ -389,15 +568,17 @@ legend {
   margin: 0;
   padding: 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-left: 0.25rem solid var(--ink);
+  border-radius: var(--radius-label);
+  background: var(--surface);
 }
 
 .success {
   margin: 0;
   padding: 0.75rem;
-  border: 1px solid var(--accent);
-  border-radius: 10px;
-  color: var(--accent);
+  border: 2px solid var(--saving);
+  border-radius: var(--radius-label);
+  color: var(--saving);
   font-weight: 600;
 }
 
@@ -426,8 +607,8 @@ legend {
 .form-panel {
   margin-bottom: 1rem;
   padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-label);
   background: var(--surface);
 }
 
@@ -446,12 +627,19 @@ legend {
   min-height: 48px;
   padding: 0.5rem 0;
   border: 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--rule);
   background: transparent;
   color: var(--text);
   font: inherit;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
+}
+
+@media (hover: hover) {
+  .product-button:hover {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
 }
 
 .offers {
@@ -466,7 +654,7 @@ legend {
 .offer {
   padding: 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-label);
   background: var(--surface);
 }
 
@@ -477,9 +665,10 @@ legend {
 
 .offer-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: 0.25rem 0.75rem;
 }
 
 .offer-head p {
@@ -487,12 +676,18 @@ legend {
 }
 
 .offer-title {
+  flex: 1 1 9rem;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .offer-price {
-  flex: none;
-  font-size: 1.125rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+  font-size: 1.375rem;
+  text-align: right;
 }
 
 .badges {
@@ -505,15 +700,133 @@ legend {
 .badge {
   padding: 0.125rem 0.625rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 0.9375rem;
+  border-radius: var(--radius-label);
+  font-size: 1rem;
   font-weight: 600;
 }
 
 .chosen-badge {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
+  background: var(--label);
+  border-color: var(--label-ink);
+  color: var(--label-ink);
+}
+
+.offer.striped {
+  border-left: 0.5rem solid var(--store);
+}
+
+.offer-price-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0 0.25rem;
+  max-width: 100%;
+}
+
+.offer-amount {
+  font-size: 1.75rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.offer-unit {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.offer-delta {
+  display: block;
+  margin-top: 0.125rem;
+  text-align: right;
+}
+
+.offer-delta .num {
+  font-size: 1.25rem;
+}
+
+.price-bar {
+  display: block;
+  height: 0.5rem;
+  margin: 0.5rem 0 0;
+  background: var(--rule);
+}
+
+.price-bar-fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--ratio, 1) * 100%);
+  background: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .price-bar-fill {
+    transition: width 200ms ease-out;
+  }
+}
+
+.offer.cheapest {
+  padding: 1rem 0.75rem;
+  background: var(--label);
+  border-color: var(--label);
+  color: var(--label-ink);
+}
+
+.offer.cheapest.striped {
+  border-left-color: var(--store);
+  box-shadow: inset 0.1875rem 0 0 var(--label-ink);
+}
+
+.offer.cheapest .offer-head {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.offer.cheapest .offer-title {
+  flex: none;
+}
+
+.offer.cheapest .offer-price {
+  margin-left: 0;
+  font-size: inherit;
+  text-align: left;
+}
+
+.offer.cheapest .offer-price-line {
+  justify-content: flex-start;
+}
+
+.offer.cheapest .offer-amount {
+  font-size: clamp(2rem, 14vw, 3.25rem);
+  line-height: 1;
+}
+
+.offer.cheapest .offer-unit {
+  font-size: 1.25rem;
+}
+
+.offer.cheapest .offer-meta,
+.offer.cheapest .muted {
+  color: var(--label-ink);
+}
+
+.offer.cheapest .badge {
+  border-color: var(--label-ink);
+}
+
+.offer.cheapest .chosen-badge {
+  background: var(--label-ink);
+  color: var(--label);
+}
+
+.offer.cheapest .nutrition > div {
+  border-bottom-color: color-mix(in srgb, var(--label-ink) 30%, transparent);
+}
+
+.offer.cheapest :focus-visible {
+  outline-color: var(--label-ink);
 }
 
 .offer-meta {
@@ -538,7 +851,7 @@ legend {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.25rem 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--rule);
 }
 
 .nutrition dt,
@@ -548,10 +861,12 @@ legend {
 
 .segmented {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 2px;
   margin: 0.75rem 0;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--border);
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 
@@ -564,10 +879,6 @@ legend {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-}
-
-.segmented button + button {
-  border-left: 1px solid var(--border);
 }
 
 .segmented button[aria-pressed='true'] {
@@ -585,11 +896,44 @@ input[type='search'] {
 }
 
 .store-select {
-  margin-bottom: 1rem;
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 3;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--select-bar);
+  margin: 0;
+  padding: 0.375rem 0;
+  background: var(--paper);
+  box-shadow: 0 calc(-1 * env(safe-area-inset-top, 0px)) 0 var(--paper);
+}
+
+.store-select > label {
+  flex: none;
+  white-space: nowrap;
+}
+
+.store-select select {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: var(--select-height);
 }
 
 .list-group h2 {
-  margin-top: 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0.375rem 0.75rem;
+  border-left: 0.5rem solid var(--store, var(--border));
+  background: var(--surface);
+  line-height: 1.2;
+}
+
+.list-group.here h2 {
+  position: sticky;
+  top: calc(var(--select-bar) + env(safe-area-inset-top, 0px));
+  z-index: 2;
+  border-bottom: 2px solid var(--ink);
 }
 
 .list-items {
@@ -597,8 +941,9 @@ input[type='search'] {
 }
 
 .list-item {
-  padding: 0.25rem 0 0.5rem;
-  border-bottom: 1px solid var(--border);
+  padding: 0.25rem 0 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  border-left: 0.5rem solid var(--store, var(--border));
 }
 
 .list-item-main {
@@ -627,6 +972,7 @@ input[type='search'] {
 }
 
 .list-item-name {
+  font-size: 1.125rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -634,13 +980,28 @@ input[type='search'] {
 .list-item-offer {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0 0.75rem;
   color: var(--muted);
+}
+
+.list-item-pack {
+  font-size: 1.125rem;
+}
+
+.list-item-unit {
+  color: var(--ink);
+  font-size: 1.5rem;
+  line-height: 1.15;
 }
 
 .list-item.bought .list-item-name,
 .list-item.bought .list-item-offer {
   text-decoration: line-through;
+  color: var(--muted);
+}
+
+.list-item.bought .list-item-unit {
   color: var(--muted);
 }
 
@@ -653,7 +1014,7 @@ input[type='search'] {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
-  margin: 0 0 0.25rem 2.5rem;
+  margin: 0 0 0.5rem min(2.5rem, 12.5vw);
 }
 
 .list-item-controls {
@@ -662,7 +1023,7 @@ input[type='search'] {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-left: 2.5rem;
+  margin-left: min(2.5rem, 12.5vw);
 }
 
 .stepper {
@@ -672,13 +1033,14 @@ input[type='search'] {
 }
 
 .stepper .button {
+  padding-inline: 0.5rem;
   font-size: 1.25rem;
 }
 
 .qty-value {
   min-width: 2rem;
+  font-size: 1.5rem;
   text-align: center;
-  font-weight: 600;
 }
 
 .clear-bought {
@@ -697,7 +1059,7 @@ input[type='search'] {
   gap: 0.75rem;
   min-height: 48px;
   padding: 0.5rem 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--rule);
 }
 
 .list-footer {
@@ -705,13 +1067,92 @@ input[type='search'] {
   bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
   margin: 1rem -0.5rem 0;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border: 0;
+  border-top: 2px dashed var(--ink);
+  border-bottom: 2px dashed var(--ink);
   background: var(--surface);
-  font-size: 1.125rem;
-  font-weight: 600;
 }
 
 .list-footer p {
   margin: 0;
+}
+
+.list-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.list-total-amount {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.group-subtotal {
+  margin: 0.25rem 0 0.5rem;
+  text-align: right;
+}
+
+.list-total-note {
+  margin: 0.25rem 0 0;
+  font-size: 1rem;
+}
+
+.nutrition-compare {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.nutrition-compare table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.nutrition-compare th,
+.nutrition-compare td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  vertical-align: bottom;
+}
+
+.nutrition-compare thead th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nutrition-compare thead th span {
+  display: block;
+}
+
+.nutrition-compare tbody th {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  text-align: left;
+  font-weight: 400;
+}
+
+.photo-button {
+  width: 100%;
+}
+
+input:focus-visible + .photo-button,
+.photo-button:has(+ input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }

@@ -3,3 +3,5 @@ GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=your-client-secret
 ALLOWED_EMAILS=voce@example.com,outra.pessoa@example.com
 APP_URL=http://localhost:8787
+# Fase 2 (IA). 32 bytes em base64: openssl rand -base64 32
+AI_KEY_SECRET=

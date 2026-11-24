@@ -38,7 +38,7 @@ async function readErrorMessage(response: Response): Promise<string> {
   return FALLBACK_MESSAGE
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   const isWrite = method !== 'GET'
   const init: RequestInit = { method, credentials: 'same-origin' }
   if (body !== undefined) {
@@ -51,7 +51,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const timer = setTimeout(() => {
     timedOut = true
     controller.abort()
-  }, REQUEST_TIMEOUT_MS)
+  }, timeoutMs)
   init.signal = controller.signal
 
   let response: Response
@@ -78,5 +78,5 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
-  send: <T>(method: string, path: string, body?: unknown) => request<T>(method, path, body),
+  send: <T>(method: string, path: string, body?: unknown, timeoutMs?: number) => request<T>(method, path, body, timeoutMs),
 }
