@@ -372,6 +372,7 @@ describe('App: definições', () => {
     mockFetch((method, path) => {
       if (path === '/api/me') return json(me)
       if (path === '/api/snapshot') return json(withStore)
+      if (path === '/api/ai') return json({ available: false, provider: null, model: null, hasKey: false, defaults: { gemini: 'g', anthropic: 'a', openai: 'o' } })
       return json({ error: 'x' }, 401)
     })
 
