@@ -101,10 +101,137 @@ async function seedOffline(browser, opts) {
   return context
 }
 
+// Numeric checks on the live DOM, printed next to each capture. They back up (not replace) looking at the PNGs.
+function auditPage() {
+  const issues = []
+  const W = window.innerWidth
+  const describe = (el) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''} "${(el.textContent ?? '').trim().slice(0, 28)}"`
+  const visible = (el) => {
+    const r = el.getBoundingClientRect()
+    const st = getComputedStyle(el)
+    return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && el.checkVisibility() && !el.closest('.visually-hidden')
+  }
+  const all = [...document.querySelectorAll('body *')].filter(visible)
+
+  if (document.documentElement.scrollWidth > W + 1) issues.push(`horizontal scroll: scrollWidth ${document.documentElement.scrollWidth} > ${W}`)
+  for (const el of all) {
+    const r = el.getBoundingClientRect()
+    if (r.right > W + 1 || r.left < -1) issues.push(`outside viewport: ${describe(el)} [${Math.round(r.left)}..${Math.round(r.right)}]`)
+  }
+
+  const hasOwnText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+  const small = new Set()
+  for (const el of all) {
+    if (!hasOwnText(el)) continue
+    const size = parseFloat(getComputedStyle(el).fontSize)
+    if (size < 15.99) small.add(`${describe(el)} ${size}px`)
+  }
+  for (const entry of [...small].slice(0, 6)) issues.push(`text under 16px: ${entry}`)
+
+  for (const el of all) {
+    if (!hasOwnText(el)) continue
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const rects = [...range.getClientRects()]
+    const box = el.getBoundingClientRect()
+    if (rects.some((r) => r.right > box.right + 1.5 || r.left < box.left - 1.5) && getComputedStyle(el).display !== 'inline') {
+      issues.push(`text sticks out of its box: ${describe(el)}`)
+    }
+    // list rows may break between amount and unit when the text column is only ~130px wide at 200%
+    if (/€/.test(el.textContent ?? '') && el.children.length === 0 && !el.matches('.list-item-unit')) {
+      const tops = new Set(rects.filter((r) => r.width > 0).map((r) => Math.round(r.top)))
+      if (tops.size > 1) issues.push(`price wraps over lines: ${describe(el)}`)
+    }
+  }
+
+  const bar = document.querySelector('.tabbar')
+  if (bar) {
+    const b = bar.getBoundingClientRect()
+    for (const t of bar.querySelectorAll('.tab')) {
+      const r = t.getBoundingClientRect()
+      if (r.width < 44 || r.height < 44) issues.push(`tab target ${Math.round(r.width)}x${Math.round(r.height)}: ${t.textContent}`)
+      const span = t.querySelector('span')
+      const range = document.createRange()
+      range.selectNodeContents(span)
+      const tr = range.getBoundingClientRect()
+      if (tr.right > r.right + 0.5 || tr.left < r.left - 0.5) issues.push(`tab label overflows its tab: ${t.textContent} (${Math.round(tr.width)}px in ${Math.round(r.width)}px)`)
+    }
+    const inContent = all.filter((e) => e.closest('.content') && !e.matches('.content'))
+    const last = inContent.reduce((a, e) => (e.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom ? e : a))
+    const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
+    const hidden = last.getBoundingClientRect().bottom - b.top
+    if (atEnd && hidden > 1) issues.push(`content hidden behind tab bar by ${Math.round(hidden)}px: ${describe(last)}`)
+    issues.push(`info: tab bar ${Math.round(b.height)}px tall`)
+  }
+
+  const parse = (value) => {
+    const m = /rgba?\(([^)]+)\)/.exec(value)
+    if (m) {
+      const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number)
+      return { r, g, b, a }
+    }
+    const c = /color\(srgb ([^)]+)\)/.exec(value)
+    if (c) {
+      const [r, g, b, a = 1] = c[1].split(/[ /]+/).filter(Boolean).map(Number)
+      return { r: r * 255, g: g * 255, b: b * 255, a }
+    }
+    return null
+  }
+  const lum = ({ r, g, b }) => {
+    const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+  }
+  const backdrop = (el) => {
+    for (let n = el; n; n = n.parentElement) {
+      const c = parse(getComputedStyle(n).backgroundColor)
+      if (c && c.a > 0.99) return c
+    }
+    return { r: 255, g: 255, b: 255, a: 1 }
+  }
+  const low = new Set()
+  for (const el of all) {
+    if (!hasOwnText(el)) continue
+    const fg = parse(getComputedStyle(el).color)
+    if (!fg) continue
+    const bg = backdrop(el)
+    const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x)
+    const ratio = (hi + 0.05) / (lo + 0.05)
+    const size = parseFloat(getComputedStyle(el).fontSize)
+    const bold = Number(getComputedStyle(el).fontWeight) >= 700
+    const need = size >= 24 || (size >= 18.66 && bold) ? 3 : 4.5
+    if (ratio < need) low.add(`${describe(el)} ${ratio.toFixed(2)}:1`)
+  }
+  for (const entry of [...low].slice(0, 6)) issues.push(`low contrast: ${entry}`)
+
+  // Overlapping text boxes, checked at the top of the page where sticky bars sit in their natural place.
+  if (window.scrollY === 0) {
+    const boxes = all
+      .filter((el) => hasOwnText(el) && !el.closest('.tabbar'))
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+    let shown = 0
+    for (let i = 0; i < boxes.length && shown < 5; i += 1) {
+      for (let j = i + 1; j < boxes.length && shown < 5; j += 1) {
+        const a = boxes[i]
+        const b = boxes[j]
+        if (a.el.contains(b.el) || b.el.contains(a.el)) continue
+        const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left)
+        const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top)
+        if (w > 2 && h > 2) {
+          issues.push(`text boxes overlap: ${describe(a.el)} / ${describe(b.el)}`)
+          shown += 1
+        }
+      }
+    }
+  }
+  return issues
+}
+
 async function save(page, name) {
   await page.waitForTimeout(250)
   await page.screenshot({ path: join(outDir, `${name}.png`) })
+  const issues = await page.evaluate(auditPage)
   console.log(`shots/${name}.png`)
+  for (const issue of issues) console.log(`    ${issue}`)
 }
 
 // Top of the page, then further screenfuls (the tab bar is fixed, so full-page shots would lie).
