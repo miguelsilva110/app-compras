@@ -18,6 +18,10 @@ const inviteInput = z.object({
     .email('Email inválido.'),
 })
 
+const renameInput = z.object({
+  name: z.string({ error: 'Indique o nome.' }).trim().min(1, 'Indique o nome.').max(60, 'Nome demasiado longo.'),
+})
+
 export function groupRoutes() {
   const routes = new Hono<AppBindings>()
 
@@ -47,6 +51,13 @@ export function groupRoutes() {
       .innerJoin(users, eq(users.id, groupInvites.invitedBy))
       .where(eq(groupInvites.email, c.get('user').email))
     return c.json({ group, role: c.get('groupRole'), me: c.get('user').id, members, invites, received })
+  })
+
+  routes.patch('/', async (c) => {
+    requireOwner(c.get('groupRole'))
+    const { name } = parseInput(renameInput, await readJson(c))
+    await getDb(c).update(groups).set({ name }).where(eq(groups.id, c.get('groupId')))
+    return c.json({ id: c.get('groupId'), name })
   })
 
   routes.post('/invites', async (c) => {

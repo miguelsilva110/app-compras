@@ -103,27 +103,25 @@ export function ListScreen({ onOpenProduct, onSignedOut = () => {} }: Props) {
 
   return (
     <section className="screen list-screen" aria-busy={busy}>
-      <h1>Lista</h1>
-
-      <div className="field store-select">
-        <label htmlFor="current-store">Estou em:</label>
-        <select id="current-store" value={currentStoreId ?? ''} onChange={(event) => setCurrentStoreId(event.target.value || null)}>
-          <option value="">Nenhuma</option>
-          {snapshot.stores.map((store) => (
-            <option key={store.id} value={store.id}>
-              {store.name}
-            </option>
+      <div className="list-toolbar">
+        <div className="store-select">
+          <label htmlFor="current-store">Estou em:</label>
+          <select id="current-store" value={currentStoreId ?? ''} onChange={(event) => setCurrentStoreId(event.target.value || null)}>
+            <option value="">Nenhuma</option>
+            {snapshot.stores.map((store) => (
+              <option key={store.id} value={store.id}>
+                {store.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="segmented compact group-by" role="group" aria-label="Agrupar por">
+          {(['store', 'category'] as const).map((option) => (
+            <button key={option} type="button" aria-pressed={groupBy === option} onClick={() => setGroupBy(option)}>
+              {option === 'store' ? 'Loja' : 'Categoria'}
+            </button>
           ))}
-        </select>
-      </div>
-
-      <div className="field group-by" role="group" aria-label="Agrupar por">
-        <span className="field-label">Agrupar por:</span>
-        {(['store', 'category'] as const).map((option) => (
-          <button key={option} type="button" className={`button${groupBy === option ? ' primary' : ''}`} aria-pressed={groupBy === option} onClick={() => setGroupBy(option)}>
-            {option === 'store' ? 'Loja' : 'Categoria'}
-          </button>
-        ))}
+        </div>
       </div>
 
       {error && (

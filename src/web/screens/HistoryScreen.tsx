@@ -55,10 +55,10 @@ function ItemEditor({ item, stores, busy, onSave, onCancel }: EditorProps) {
         </p>
       )}
       <div className="actions">
-        <button type="submit" className="button primary" disabled={busy}>
+        <button type="submit" className="button sm primary" disabled={busy}>
           Guardar
         </button>
-        <button type="button" className="button" onClick={onCancel}>
+        <button type="button" className="button sm" onClick={onCancel}>
           Cancelar
         </button>
       </div>
@@ -130,9 +130,9 @@ export function HistoryScreen({ onSignedOut, stores = [], onChanged = () => {} }
     <section className="screen" aria-busy={loading}>
       <h1>Histórico</h1>
 
-      <div className="field group-by" role="group" aria-label="Ver">
+      <div className="segmented compact" role="group" aria-label="Ver">
         {(['trips', 'summary'] as const).map((option) => (
-          <button key={option} type="button" className={`button${view === option ? ' primary' : ''}`} aria-pressed={view === option} onClick={() => setView(option)}>
+          <button key={option} type="button" aria-pressed={view === option} onClick={() => setView(option)}>
             {option === 'trips' ? 'Compras' : 'Resumo de gastos'}
           </button>
         ))}
@@ -193,12 +193,12 @@ export function HistoryScreen({ onSignedOut, stores = [], onChanged = () => {} }
                         />
                       ) : (
                         <span className="actions">
-                          <button type="button" className="button" aria-label={`Corrigir ${item.productName}`} onClick={() => setEditing(item.id)}>
+                          <button type="button" className="button sm" aria-label={`Corrigir ${item.productName}`} onClick={() => setEditing(item.id)}>
                             Corrigir
                           </button>
                           <button
                             type="button"
-                            className="button"
+                            className="button sm"
                             aria-label={`Apagar linha ${item.productName}`}
                             disabled={busy}
                             onClick={() => void change('DELETE', `/api/purchases/items/${item.id}`, undefined, 'Linha apagada')}
@@ -217,10 +217,10 @@ export function HistoryScreen({ onSignedOut, stores = [], onChanged = () => {} }
                   <div className="confirm">
                     <p>Apagar esta compra? Deixa de contar no histórico.</p>
                     <div className="actions">
-                      <button type="button" className="button danger" disabled={busy} onClick={() => void change('DELETE', `/api/purchases/trips/${trip.id}`, undefined, 'Compra apagada')}>
+                      <button type="button" className="button sm danger" disabled={busy} onClick={() => void change('DELETE', `/api/purchases/trips/${trip.id}`, undefined, 'Compra apagada')}>
                         Confirmar apagar
                       </button>
-                      <button type="button" className="button" onClick={() => setConfirmDelete(null)}>
+                      <button type="button" className="button sm" onClick={() => setConfirmDelete(null)}>
                         Cancelar
                       </button>
                     </div>
@@ -229,13 +229,13 @@ export function HistoryScreen({ onSignedOut, stores = [], onChanged = () => {} }
                   <div className="actions">
                     <button
                       type="button"
-                      className="button"
+                      className="button sm"
                       disabled={busy}
                       onClick={() => void change('POST', `/api/purchases/trips/${trip.id}/restore`, {}, 'Itens repostos na lista')}
                     >
                       Voltar a pôr na lista
                     </button>
-                    <button type="button" className="button" onClick={() => setConfirmDelete(trip.id)}>
+                    <button type="button" className="button sm" onClick={() => setConfirmDelete(trip.id)}>
                       Apagar compra
                     </button>
                   </div>
@@ -246,7 +246,7 @@ export function HistoryScreen({ onSignedOut, stores = [], onChanged = () => {} }
       </ul>
 
       {nextBefore && (
-        <button type="button" className="button" disabled={loading} onClick={() => void load(nextBefore)}>
+        <button type="button" className="button sm" disabled={loading} onClick={() => void load(nextBefore)}>
           Carregar mais
         </button>
       )}

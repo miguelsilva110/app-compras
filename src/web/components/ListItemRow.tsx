@@ -25,24 +25,45 @@ export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer, s
 
   return (
     <li className={`list-item${item.bought ? ' bought' : ''}`}>
-      <label className="list-item-main">
-        <input type="checkbox" checked={item.bought} aria-labelledby={nameId} onChange={onToggle} />
-        <span className="list-item-text">
-          <span id={nameId} className="list-item-name">
-            <ProductIcon product={product} />
-            {product.name}
-          </span>
-          {offer && (
-            <span className="list-item-offer">
-              {storeName && <span className="list-item-store">{storeName}</span>}
-              {offer.brand && <span>{offer.brand}</span>}
-              {size && <span>{size}</span>}
-              {size && <span className="num list-item-pack">{formatEuro(offer.priceCents)}</span>}
-              <span className="num list-item-unit">{`${formatEuro(offer.pricePerBaseCents)}/${BASE_LABELS[product.kind]}`}</span>
+      <div className="list-item-row">
+        <label className="list-item-main">
+          <input type="checkbox" checked={item.bought} aria-labelledby={nameId} onChange={onToggle} />
+          <span className="list-item-text">
+            <span id={nameId} className="list-item-name">
+              <ProductIcon product={product} />
+              {product.name}
             </span>
-          )}
-        </span>
-      </label>
+            {offer && (
+              <span className="list-item-offer">
+                {storeName && <span className="list-item-store">{storeName}</span>}
+                {offer.brand && <span>{offer.brand}</span>}
+                {size && <span>{size}</span>}
+                {size && <span className="num list-item-pack">{formatEuro(offer.priceCents)}</span>}
+                <span className="num list-item-unit">{`${formatEuro(offer.pricePerBaseCents)}/${BASE_LABELS[product.kind]}`}</span>
+              </span>
+            )}
+          </span>
+        </label>
+        <div className="stepper" role="group" aria-label={`Quantidade de ${product.name}`}>
+          <button
+            type="button"
+            className="button sm"
+            disabled={item.qty <= 1}
+            aria-label={`Diminuir quantidade de ${product.name}`}
+            onClick={() => onQty(item.qty - 1)}
+          >
+            −
+          </button>
+          <span className="visually-hidden">Quantidade:</span>
+          <span className="qty-value">{formatNumber(item.qty)}</span>
+          <button type="button" className="button sm" aria-label={`Aumentar quantidade de ${product.name}`} onClick={() => onQty(item.qty + 1)}>
+            +
+          </button>
+        </div>
+        <button type="button" className="button sm icon-button" aria-label={`Remover ${product.name}`} onClick={onRemove}>
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
 
       {offer && stale && (
         <p className="list-item-notice offer-stale">
@@ -51,7 +72,7 @@ export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer, s
             {stale}
           </span>
           {onConfirmPrice && (
-            <button type="button" className="button" onClick={onConfirmPrice} aria-label={`Confirmar preço de ${product.name}`}>
+            <button type="button" className="button sm" onClick={onConfirmPrice} aria-label={`Confirmar preço de ${product.name}`}>
               Confirmar preço
             </button>
           )}
@@ -61,33 +82,11 @@ export function ListItemRow({ entry, onToggle, onQty, onRemove, onChooseOffer, s
       {!offer && (
         <p className="list-item-notice">
           <span className="muted">Sem oferta escolhida</span>
-          <button type="button" className="button primary" onClick={onChooseOffer} aria-label={`Escolher oferta para ${product.name}`}>
+          <button type="button" className="button sm primary" onClick={onChooseOffer} aria-label={`Escolher oferta para ${product.name}`}>
             Escolher oferta
           </button>
         </p>
       )}
-
-      <div className="list-item-controls">
-        <div className="stepper" role="group" aria-label={`Quantidade de ${product.name}`}>
-          <button
-            type="button"
-            className="button"
-            disabled={item.qty <= 1}
-            aria-label={`Diminuir quantidade de ${product.name}`}
-            onClick={() => onQty(item.qty - 1)}
-          >
-            −
-          </button>
-          <span className="visually-hidden">Quantidade:</span>
-          <span className="qty-value">{formatNumber(item.qty)}</span>
-          <button type="button" className="button" aria-label={`Aumentar quantidade de ${product.name}`} onClick={() => onQty(item.qty + 1)}>
-            +
-          </button>
-        </div>
-        <button type="button" className="button" aria-label={`Remover ${product.name}`} onClick={onRemove}>
-          Remover
-        </button>
-      </div>
     </li>
   )
 }

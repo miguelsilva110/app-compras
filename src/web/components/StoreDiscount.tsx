@@ -50,7 +50,7 @@ export function StoreDiscount({ store }: { store: Store }) {
     <div className="store-discount">
       {summary && <p className="muted">{`Desconto: ${summary}`}</p>}
       {!open ? (
-        <button type="button" className="button" aria-label={`Desconto de ${store.name}`} onClick={() => setOpen(true)}>
+        <button type="button" className="button sm" aria-label={`Desconto de ${store.name}`} onClick={() => setOpen(true)}>
           {summary ? 'Editar desconto' : 'Adicionar desconto'}
         </button>
       ) : (
@@ -73,15 +73,15 @@ export function StoreDiscount({ store }: { store: Store }) {
             </p>
           )}
           <div className="actions">
-            <button type="submit" className="button primary" disabled={busy}>
+            <button type="submit" className="button sm primary" disabled={busy}>
               Guardar desconto
             </button>
             {store.discount && (
-              <button type="button" className="button danger" disabled={busy} onClick={remove}>
+              <button type="button" className="button sm danger" disabled={busy} onClick={remove}>
                 Remover desconto
               </button>
             )}
-            <button type="button" className="button" onClick={() => setOpen(false)}>
+            <button type="button" className="button sm" onClick={() => setOpen(false)}>
               Cancelar
             </button>
           </div>

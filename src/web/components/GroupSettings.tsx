@@ -7,7 +7,7 @@ import { useWrite } from '../useWrite'
 type Member = { userId: string; name: string; email: string; role: 'owner' | 'member' }
 type Invite = { id: string; email: string; createdAt: string }
 type Received = { id: string; groupName: string; ownerName: string }
-type GroupInfo = { role: 'owner' | 'member'; me: string; members: Member[]; invites: Invite[]; received?: Received[] }
+type GroupInfo = { group?: { id: string; name: string }; role: 'owner' | 'member'; me: string; members: Member[]; invites: Invite[]; received?: Received[] }
 
 type Props = { onSignedOut: () => void }
 
@@ -19,6 +19,8 @@ export function GroupSettings({ onSignedOut }: Props) {
   const [email, setEmail] = useState('')
   const [removing, setRemoving] = useState<string | null>(null)
   const [leaving, setLeaving] = useState(false)
+  const [renaming, setRenaming] = useState(false)
+  const [groupName, setGroupName] = useState('')
 
   const load = useCallback(async () => {
     try {
@@ -54,6 +56,16 @@ export function GroupSettings({ onSignedOut }: Props) {
     })
   }
 
+  const rename = (event: FormEvent) => {
+    event.preventDefault()
+    const value = groupName.trim()
+    if (!value) return
+    void run(async () => {
+      await send('PATCH', '/api/group', { name: value })()
+      setRenaming(false)
+    })
+  }
+
   const leave = () =>
     void run(async () => {
       const result = await api.send<{ keepsAccess: boolean }>('POST', '/api/group/leave', {})
@@ -80,7 +92,33 @@ export function GroupSettings({ onSignedOut }: Props) {
 
   return (
     <>
-      <h2>Grupo</h2>
+      <h2>{info.group?.name ? `Grupo: ${info.group.name}` : 'Grupo'}</h2>
+      {owner &&
+        (renaming ? (
+          <form className="inline-form" onSubmit={rename}>
+            <label className="visually-hidden" htmlFor="group-name">
+              Nome do grupo
+            </label>
+            <input id="group-name" value={groupName} maxLength={60} placeholder="Ex.: Casa" autoComplete="off" onChange={(event) => setGroupName(event.target.value)} />
+            <button type="submit" className="button sm primary" disabled={busy || !groupName.trim()}>
+              Guardar
+            </button>
+            <button type="button" className="button sm" onClick={() => setRenaming(false)}>
+              Cancelar
+            </button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            className="button sm"
+            onClick={() => {
+              setGroupName(info.group?.name ?? '')
+              setRenaming(true)
+            }}
+          >
+            Dar nome ao grupo
+          </button>
+        ))}
       {received.length > 0 && (
         <ul className="rows">
           {received.map((item) => (

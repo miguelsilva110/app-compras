@@ -179,3 +179,18 @@ describe('grupo: remover e sair', () => {
     expect((await snapshot(a)).products.map((p) => p.name)).toEqual(['Feijão'])
   })
 })
+
+describe('grupo: nome', () => {
+  it('o dono muda o nome, um membro não, e o nome é validado', async () => {
+    const a = clientFor(await createSession(USER_A))
+    await invite(a, 'convidado@example.com')
+    const c = clientFor(await createSession(USER_C))
+    await accept(c)
+
+    const res = await a.patch('/api/group', { name: '  Casa  ' })
+    expect(res.status).toBe(200)
+    expect(((await json<{ group: { name: string } }>(await a.get('/api/group'))).group.name)).toBe('Casa')
+    expect((await a.patch('/api/group', { name: '   ' })).status).toBe(400)
+    expect((await c.patch('/api/group', { name: 'Outro' })).status).toBe(403)
+  })
+})
