@@ -71,22 +71,24 @@ export function CompareScreen() {
 
   return (
     <section className="screen">
-      <h1 ref={headingRef} tabIndex={-1}>
+      <h1 ref={headingRef} tabIndex={-1} className="visually-hidden">
         Comparar
       </h1>
-      <h2 className="compare-product">
-        <ProductIcon product={product} />
-        {product.name}
-      </h2>
-      <button type="button" className="button" onClick={() => setProductId(null)}>
-        Mudar de produto
-      </button>
+      <div className="compare-head">
+        <h2 className="compare-product">
+          <ProductIcon product={product} />
+          {product.name}
+        </h2>
+        <button type="button" className="button sm" onClick={() => setProductId(null)}>
+          Mudar de produto
+        </button>
+      </div>
 
       {productOffers.length === 0 ? (
         <p className="empty">Ainda sem ofertas</p>
       ) : (
         <>
-          <div className="segmented" role="group" aria-label="O que comparar">
+          <div className="segmented compact" role="group" aria-label="O que comparar">
             <button type="button" aria-pressed={view === 'price'} onClick={() => setView('price')}>
               Preço
             </button>
@@ -95,7 +97,7 @@ export function CompareScreen() {
             </button>
           </div>
 
-          <div className="segmented" role="group" aria-label="Que ofertas comparar">
+          <div className="segmented compact" role="group" aria-label="Que ofertas comparar">
             <button type="button" aria-pressed={mode === 'any'} onClick={() => setMode('any')}>
               Qualquer marca
             </button>

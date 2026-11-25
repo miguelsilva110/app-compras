@@ -16,7 +16,7 @@ type Props = { onFound: (product: BarcodeProduct) => void }
 
 const SCAN_INTERVAL_MS = 300
 
-function Scanner({ onCode, onClose }: { onCode: (code: string) => void; onClose: () => void }) {
+function Scanner({ onCode }: { onCode: (code: string) => void }) {
   const video = useRef<HTMLVideoElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const codeRef = useRef(onCode)
@@ -66,9 +66,6 @@ function Scanner({ onCode, onClose }: { onCode: (code: string) => void; onClose:
       ) : (
         <video ref={video} className="scanner-video" playsInline muted aria-label="Câmara a ler o código de barras" />
       )}
-      <button type="button" className="button" onClick={onClose}>
-        Fechar câmara
-      </button>
     </div>
   )
 }
@@ -111,11 +108,16 @@ export function BarcodeField({ onFound }: Props) {
   }
 
   return (
-    <details className="details barcode-field">
-      <summary>Código de barras (opcional)</summary>
-      <div className="field">
-        <label htmlFor="barcode-input">Código</label>
-        <input id="barcode-input" inputMode="numeric" autoComplete="off" value={code} placeholder="Por exemplo 5601234567890" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+    <div className="barcode-field">
+      <button type="button" className="button primary scan-button" disabled={busy} onClick={() => setScanning((v) => !v)}>
+        <span aria-hidden="true">▮▯▮▮ </span>
+        {scanning ? 'Fechar câmara' : 'Ler código de barras'}
+      </button>
+      <div className="barcode-manual">
+        <label className="visually-hidden" htmlFor="barcode-input">
+          Código
+        </label>
+        <input id="barcode-input" inputMode="numeric" autoComplete="off" value={code} placeholder="ou escreve o código" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault()
@@ -123,16 +125,11 @@ export function BarcodeField({ onFound }: Props) {
             }
           }}
         />
-      </div>
-      <div className="actions">
         <button type="button" className="button" disabled={busy || !code.trim()} onClick={() => void lookup(code)}>
           {busy ? 'A procurar…' : 'Procurar'}
         </button>
-        <button type="button" className="button" disabled={busy} onClick={() => setScanning((v) => !v)}>
-          {scanning ? 'Fechar câmara' : 'Ler com a câmara'}
-        </button>
       </div>
-      {scanning && <Scanner onCode={onCode} onClose={() => setScanning(false)} />}
+      {scanning && <Scanner onCode={onCode} />}
       {note && (
         <p className="notice" role="status">
           {note}
@@ -143,6 +140,6 @@ export function BarcodeField({ onFound }: Props) {
           {failure}
         </p>
       )}
-    </details>
+    </div>
   )
 }

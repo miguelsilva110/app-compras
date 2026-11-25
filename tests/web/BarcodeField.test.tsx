@@ -10,7 +10,6 @@ afterEach(() => {
 })
 
 const open = () => {
-  fireEvent.click(screen.getByText('Código de barras (opcional)'))
 }
 
 describe('BarcodeField', () => {

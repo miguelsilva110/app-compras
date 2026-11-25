@@ -27,9 +27,21 @@ export function LoginScreen() {
 
   return (
     <main className="login">
-      <h1 className="login-title">Compras</h1>
-      <p className="login-lead">Compare preços, prepare a lista e escolha a loja certa para cada produto.</p>
-      <p className="muted">Entre com a sua conta Google para ver os seus dados em qualquer telemóvel.</p>
+      <p className="login-brand">
+        <span className="login-mark" aria-hidden="true">€</span>
+        Preço Certo
+      </p>
+      <h1 className="login-title">Compra onde compensa.</h1>
+      <p className="login-lead">Compara preços por kg e litro, prepara a lista e vê a loja certa para cada produto.</p>
+
+      <div className="login-tag" aria-hidden="true">
+        <span className="login-tag-name">Leite meio-gordo</span>
+        <span className="login-tag-price">
+          <span className="num">0,75</span> €/L
+        </span>
+        <span className="login-tag-badge">Mais barata</span>
+      </div>
+
       {error && (
         <p className="error" role="alert">
           {error}

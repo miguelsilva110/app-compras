@@ -117,10 +117,10 @@ export function SettingsScreen({ onSignedOut }: Props) {
                   maxLength={80}
                   onChange={(event) => setRenameValue(event.target.value)}
                 />
-                <button type="submit" className="button primary" disabled={busy}>
+                <button type="submit" className="button sm primary" disabled={busy}>
                   Guardar
                 </button>
-                <button type="button" className="button" onClick={() => setRenamingId(null)}>
+                <button type="button" className="button sm" onClick={() => setRenamingId(null)}>
                   Cancelar
                 </button>
               </form>
@@ -130,13 +130,13 @@ export function SettingsScreen({ onSignedOut }: Props) {
                 <div className="actions">
                   <button
                     type="button"
-                    className="button danger"
+                    className="button sm danger"
                     disabled={busy}
                     onClick={() => void deleteStore(store.id)}
                   >
                     Confirmar apagar
                   </button>
-                  <button type="button" className="button" onClick={() => setDeletingId(null)}>
+                  <button type="button" className="button sm" onClick={() => setDeletingId(null)}>
                     Cancelar
                   </button>
                 </div>
@@ -147,7 +147,7 @@ export function SettingsScreen({ onSignedOut }: Props) {
                 <div className="actions">
                   <button
                     type="button"
-                    className="button"
+                    className="button sm"
                     aria-label={`Renomear ${store.name}`}
                     onClick={() => {
                       setDeletingId(null)
@@ -159,7 +159,7 @@ export function SettingsScreen({ onSignedOut }: Props) {
                   </button>
                   <button
                     type="button"
-                    className="button"
+                    className="button sm"
                     aria-label={`Apagar ${store.name}`}
                     onClick={() => {
                       setRenamingId(null)
@@ -188,7 +188,7 @@ export function SettingsScreen({ onSignedOut }: Props) {
           autoComplete="off"
           onChange={(event) => setNewName(event.target.value)}
         />
-        <button type="submit" className="button primary" disabled={busy || !newName.trim()}>
+        <button type="submit" className="button sm primary" disabled={busy || !newName.trim()}>
           Adicionar loja
         </button>
       </form>
@@ -205,7 +205,7 @@ export function SettingsScreen({ onSignedOut }: Props) {
           Sessão iniciada como <strong>{email}</strong>
         </p>
       )}
-      <button type="button" className="button" disabled={busy} onClick={() => void signOut()}>
+      <button type="button" className="button sm" disabled={busy} onClick={() => void signOut()}>
         Sair
       </button>
     </section>
