@@ -1,116 +1,120 @@
 # Compras
 
-Aplicação web instalável (PWA) para comparar preços de produtos entre lojas e montar a lista de compras. Cada produto tem ofertas em várias lojas; a aplicação ordena-as pelo preço por unidade, com a opção "Qualquer marca" ou "Mesma marca", e a lista de compras mostra em que loja comprar cada produto. A lista e as comparações abrem sem ligação à internet; gravar alterações exige ligação.
+[Versão em português](README.pt.md)
 
-Stack: Cloudflare Workers (API em Hono) + D1 (SQLite) + ficheiros estáticos no próprio Worker, com a interface em React. O início de sessão é feito com Google, e só os emails em `ALLOWED_EMAILS` entram.
+Installable web app (PWA) for comparing product prices across stores and building the shopping list. Each product has offers in several stores; the app sorts them by unit price, with an "Any brand" or "Same brand" option, and the shopping list shows which store to buy each product in. The list and the comparisons open without an internet connection; saving changes needs a connection.
 
-## Desenvolvimento local
+Stack: Cloudflare Workers (API in Hono) + D1 (SQLite) + static files served by the same Worker, with a React UI. Sign-in is with Google, and only the emails in `ALLOWED_EMAILS` get in.
 
-1. Instalar dependências:
+The UI is in Portuguese. Button and screen names below are quoted as they appear in the app.
+
+## Local development
+
+1. Install dependencies:
 
    ```sh
    npm install
    ```
 
-2. Criar o ficheiro de variáveis locais a partir do exemplo (o `.dev.vars` está no `.gitignore`) e preencher os valores:
+2. Create the local variables file from the example (`.dev.vars` is in `.gitignore`) and fill in the values:
 
    ```sh
    cp .dev.vars.example .dev.vars
    ```
 
-   Variáveis: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAILS` (emails separados por vírgula) e `APP_URL` (`http://localhost:8787` em local). Para o início de sessão funcionar em local é preciso um cliente OAuth da Google com o URI de redirecionamento `http://localhost:8787/auth/google/callback` (ver passo 6 do deploy). O início de sessão em `http://localhost` ainda não foi verificado de ponta a ponta (os cookies do fluxo OAuth têm a opção `Secure`); o arranque local, `/api/health`, `/api/me` e o redirecionamento de `/auth/google` foram verificados.
+   Variables: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAILS` (comma-separated emails) and `APP_URL` (`http://localhost:8787` locally). For sign-in to work locally you need a Google OAuth client with the redirect URI `http://localhost:8787/auth/google/callback` (see deploy step 6). Sign-in on `http://localhost` has not been verified end to end yet (the OAuth flow cookies have the `Secure` flag); local startup, `/api/health`, `/api/me` and the `/auth/google` redirect have been verified.
 
-3. Aplicar a migração à base de dados local:
+3. Apply the migration to the local database:
 
    ```sh
    npx wrangler d1 migrations apply app-compras --local
    ```
 
-4. Compilar a interface e arrancar o Worker local:
+4. Build the UI and start the local Worker:
 
    ```sh
    npm run build
    npm run dev:worker
    ```
 
-   A aplicação fica em http://localhost:8787. O comando `npm run build` tem de ser repetido quando a interface muda, porque o Worker serve a pasta `dist/`.
+   The app runs at http://localhost:8787. Re-run `npm run build` when the UI changes, because the Worker serves the `dist/` folder.
 
-5. Testes e verificação de tipos:
+5. Tests and type checking:
 
    ```sh
    npm test
    npm run typecheck
    ```
 
-## Plano grátis da Cloudflare
+## Cloudflare free plan
 
-Consultado em 2026-11-23 nas páginas oficiais da Cloudflare:
+Checked on 2026-11-23 on Cloudflare's official pages:
 
 - https://developers.cloudflare.com/workers/platform/pricing/
 - https://developers.cloudflare.com/workers/platform/limits/
 - https://developers.cloudflare.com/d1/platform/pricing/
 - https://developers.cloudflare.com/d1/platform/limits/
 
-Limites do plano Workers Free relevantes para uma aplicação com um utilizador:
+Workers Free limits that matter for a single-user app:
 
-| Recurso | Limite no plano grátis |
+| Resource | Free plan limit |
 | --- | --- |
-| Pedidos ao Worker | 100 000 por dia (reinicia às 00:00 UTC) |
-| Pedidos a ficheiros estáticos | Grátis e sem limite |
-| Tempo de CPU | 10 ms por pedido |
-| D1: linhas lidas | 5 milhões por dia |
-| D1: linhas escritas | 100 000 por dia |
-| D1: armazenamento | 5 GB no total da conta (máximo de 500 MB por base de dados) |
-| D1: bases de dados | 10 por conta |
-| D1: consultas por pedido ao Worker | 50 |
+| Worker requests | 100,000 per day (resets at 00:00 UTC) |
+| Static asset requests | Free and unlimited |
+| CPU time | 10 ms per request |
+| D1: rows read | 5 million per day |
+| D1: rows written | 100,000 per day |
+| D1: storage | 5 GB per account (500 MB max per database) |
+| D1: databases | 10 per account |
+| D1: queries per Worker request | 50 |
 
-Conclusão: o plano grátis cobre este uso. Os pedidos à interface (HTML, JavaScript, ícones) são ficheiros estáticos e não contam para os 100 000 pedidos diários; só contam os pedidos a `/api/*` e `/auth/*`. Se os pedidos ao Worker passarem os 100 000 diários, o Worker devolve o erro 1027 até às 00:00 UTC. No D1, se a conta atingir o limite diário de linhas lidas ou escritas, as consultas deixam de correr e a API do D1 devolve erros a indicar que o limite diário foi excedido; os limites diários do D1 reiniciam às 00:00 UTC.
+Conclusion: the free plan covers this use. Requests for the UI (HTML, JavaScript, icons) are static assets and don't count toward the 100,000 daily requests; only requests to `/api/*` and `/auth/*` count. If Worker requests go over 100,000 in a day, the Worker returns error 1027 until 00:00 UTC. In D1, if the account hits the daily rows read or written limit, queries stop running and the D1 API returns errors saying the daily limit was exceeded; D1 daily limits reset at 00:00 UTC.
 
-Estas páginas foram obtidas com sucesso. Os valores podem mudar, por isso confirme-os nas páginas acima antes de depender deles.
+These values can change, so confirm them on the pages above before relying on them.
 
-## Deploy (para o dono da app)
+## Deploy (for the app owner)
 
-Nada disto está feito: o `database_id` em `wrangler.jsonc` é um valor de substituição e não há credenciais Google nem Worker publicado.
+None of this is done yet: the `database_id` in `wrangler.jsonc` is a placeholder, and there are no Google credentials or published Worker.
 
-Antes de começar, instalar as dependências com `npm install` (se ainda não o fez).
+Before starting, install dependencies with `npm install` (if you haven't already).
 
-1. Iniciar sessão na Cloudflare e criar a base de dados D1:
+1. Sign in to Cloudflare and create the D1 database:
 
    ```sh
    npx wrangler login
    npx wrangler d1 create app-compras
    ```
 
-   O `wrangler` pode perguntar se quer escrever a ligação (binding) da base de dados no ficheiro de configuração. Responda que não: a ligação `DB` já existe em `wrangler.jsonc`.
+   `wrangler` may ask whether to write the database binding to the config file. Answer no: the `DB` binding already exists in `wrangler.jsonc`.
 
-2. Copiar o `database_id` devolvido para `d1_databases[0].database_id` em `wrangler.jsonc`, substituindo o valor de substituição (`00000000-0000-0000-0000-000000000000`).
+2. Copy the returned `database_id` into `d1_databases[0].database_id` in `wrangler.jsonc`, replacing the placeholder (`00000000-0000-0000-0000-000000000000`).
 
-3. Aplicar as migrações na base remota:
+3. Apply the migrations to the remote database:
 
    ```sh
    npx wrangler d1 migrations apply app-compras --remote
    ```
 
-4. Fazer um primeiro deploy para obter o URL do Worker (o início de sessão ainda não funciona nesta fase):
+4. Deploy once to get the Worker URL (sign-in doesn't work yet at this point):
 
    ```sh
    npm run deploy
    ```
 
-   O `npm run deploy` compila a interface (`npm run build`) antes de chamar `wrangler deploy`. O `wrangler` mostra o URL, do tipo `https://app-compras.<subdomínio>.workers.dev`.
+   `npm run deploy` builds the UI (`npm run build`) before calling `wrangler deploy`. `wrangler` prints the URL, which looks like `https://app-compras.<subdomain>.workers.dev`.
 
-5. Em `wrangler.jsonc`, substituir o valor de `vars.APP_URL` (`http://localhost:8787`, marcado como valor de substituição) pelo URL do Worker, sem barra final. O `APP_URL` e o URI de redirecionamento registado na Google (passo 6) têm de coincidir exatamente, incluindo `https://` e sem barra final; se diferirem, o início de sessão falha.
+5. In `wrangler.jsonc`, replace `vars.APP_URL` (`http://localhost:8787`, marked as a placeholder) with the Worker URL, without a trailing slash. `APP_URL` and the redirect URI registered with Google (step 6) must match exactly, including `https://` and no trailing slash; if they differ, sign-in fails.
 
-6. Criar as credenciais OAuth na Google Cloud (https://console.cloud.google.com/):
-   1. Criar ou escolher um projeto.
-   2. Em "APIs e serviços", configurar o ecrã de consentimento OAuth (tipo "Externo", com o seu email como utilizador de teste, ou "Interno" se usar Google Workspace). Com o tipo "Externo" em modo de teste, só os utilizadores de teste listados conseguem iniciar sessão; a Google bloqueia as restantes contas antes de a aplicação ser chamada. Para a verificação "email fora da lista é recusado", adicione uma segunda conta Gmail como utilizador de teste aqui, mas **não** a inclua em `ALLOWED_EMAILS`.
-   3. Em "Credenciais", criar um "ID de cliente OAuth" do tipo "Aplicação Web".
-   4. Em "URIs de redirecionamento autorizados", adicionar:
-      - `${APP_URL}/auth/google/callback`, por exemplo `https://app-compras.<subdomínio>.workers.dev/auth/google/callback` (tem de coincidir exatamente com o `APP_URL` do Worker)
-      - `http://localhost:8787/auth/google/callback` (desenvolvimento local)
-   5. Guardar o ID de cliente e o segredo de cliente. Não os coloque no repositório.
+6. Create the OAuth credentials in Google Cloud (https://console.cloud.google.com/):
+   1. Create or pick a project.
+   2. Under "APIs & Services", configure the OAuth consent screen (type "External", with your email as a test user, or "Internal" if you use Google Workspace). With type "External" in testing mode, only the listed test users can sign in; Google blocks other accounts before the app is called. To check that "an email not on the list is refused", add a second Gmail account as a test user here, but do **not** include it in `ALLOWED_EMAILS`.
+   3. Under "Credentials", create an "OAuth client ID" of type "Web application".
+   4. Under "Authorized redirect URIs", add:
+      - `${APP_URL}/auth/google/callback`, for example `https://app-compras.<subdomain>.workers.dev/auth/google/callback` (must match the Worker's `APP_URL` exactly)
+      - `http://localhost:8787/auth/google/callback` (local development)
+   5. Save the client ID and client secret. Don't put them in the repository.
 
-7. Configurar os segredos do Worker (cada comando pede o valor):
+7. Set the Worker secrets (each command prompts for the value):
 
    ```sh
    npx wrangler secret put GOOGLE_CLIENT_ID
@@ -118,97 +122,96 @@ Antes de começar, instalar as dependências com `npm install` (se ainda não o 
    npx wrangler secret put ALLOWED_EMAILS
    ```
 
-   `ALLOWED_EMAILS` é uma lista de emails separados por vírgula, por exemplo `eu@gmail.com,outra.pessoa@gmail.com`. Não está em `vars` de `wrangler.jsonc` para não colidir com o segredo do mesmo nome.
+   `ALLOWED_EMAILS` is a comma-separated list of emails, for example `me@gmail.com,another.person@gmail.com`. It isn't in `vars` in `wrangler.jsonc` so it doesn't clash with the secret of the same name.
 
-8. Fazer o deploy final com o `APP_URL` correto:
+8. Do the final deploy with the correct `APP_URL`:
 
    ```sh
    npm run deploy
    ```
 
-### Verificação no telemóvel
+### Checking on a phone
 
-Abrir o URL do Worker no telemóvel e confirmar, por ordem:
+Open the Worker URL on a phone and confirm, in order:
 
-- [ ] Entrar com Google.
-- [ ] Um email fora da lista é recusado (usar uma segunda conta que seja utilizador de teste na Google mas não esteja em `ALLOWED_EMAILS`; ver passo 6.2).
-- [ ] Instalar no ecrã inicial e abrir como aplicação.
-- [ ] Criar uma loja, um produto e três ofertas em lojas diferentes.
-- [ ] "Qualquer marca" e "Mesma marca" dão as ordens corretas.
-- [ ] Escolher uma oferta.
-- [ ] Adicionar à lista e ver a loja certa.
-- [ ] Ligar o modo de avião: a lista e as comparações abrem, e gravar mostra a mensagem de falta de ligação.
+- [ ] Sign in with Google.
+- [ ] An email not on the list is refused (use a second account that is a Google test user but isn't in `ALLOWED_EMAILS`; see step 6.2).
+- [ ] Install to the home screen and open it as an app.
+- [ ] Create a store, a product and three offers in different stores.
+- [ ] "Qualquer marca" (Any brand) and "Mesma marca" (Same brand) give the right order.
+- [ ] Pick an offer.
+- [ ] Add it to the list and see the right store.
+- [ ] Turn on airplane mode: the list and comparisons open, and saving shows the no-connection message.
 
-## Privacidade e IA
+## Privacy and AI
 
-A fase de IA ainda não foi construída. Esta versão não envia dados da aplicação para nenhum serviço de IA. Os dados (lojas, produtos, ofertas, lista) ficam na base D1 da sua conta Cloudflare e numa cópia local no telemóvel; a Google só recebe o pedido de início de sessão.
+The app's data (stores, products, offers, list) is stored in the D1 database in your Cloudflare account and in a local copy on the phone; Google only receives the sign-in request. The AI features below are optional: nothing is sent to an AI provider unless you configure one in Settings and use those features.
 
+## Phase 2: AI to read photos
 
-## Fase 2: IA para ler fotos
+1. Generate the secret that encrypts the AI keys and store it:
+   - Local: `openssl rand -base64 32` and put the result in `AI_KEY_SECRET` in `.dev.vars`.
+   - Production: `npx wrangler secret put AI_KEY_SECRET`.
+   If you lose it, the stored keys can no longer be read and you have to enter them again.
+2. Apply the migration: `npx wrangler d1 migrations apply app-compras --local` (and `--remote` in production).
+3. In Settings ("Definições"), pick the provider (Gemini, Claude or GPT), the model, and paste the API key. The key is never sent back to the phone.
+4. In the offer form, "Preencher com foto (IA)" (Fill from photo) opens the camera, reads the photo and fills in brand, price, size and nutrition. Always check the values before saving.
 
-1. Gera o segredo que cifra as chaves de IA e guarda-o:
-   - Local: `openssl rand -base64 32` e põe o resultado em `AI_KEY_SECRET` no `.dev.vars`.
-   - Produção: `npx wrangler secret put AI_KEY_SECRET`.
-   Se o perderes, as chaves guardadas deixam de ser legíveis e voltas a introduzi-las.
-2. Aplica a migração: `npx wrangler d1 migrations apply app-compras --local` (e `--remote` em produção).
-3. Em Definições, escolhe o fornecedor (Gemini, Claude ou GPT), o modelo e cola a chave da API. A chave nunca volta ao telemóvel.
-4. No formulário de oferta, "Preencher com foto (IA)" abre a câmara, lê a foto e preenche marca, preço, tamanho e nutrição. Confirma sempre os valores antes de guardar.
+The photo is resized on the phone (1280 px, JPEG) and sent to the provider you chose. The default model names may go out of date: if the provider rejects them, type another one in Settings.
 
-A foto é reduzida no telemóvel (1280 px, JPEG) e enviada ao fornecedor que escolheste. Os nomes de modelo por omissão podem ficar desatualizados: se o fornecedor os recusar, escreve outro em Definições.
+## Phase 3: groups, categories, history and icons
 
-## Fase 3: grupo, categorias, históricos e ícones
+What changed:
+- **Groups:** data (stores, products, offers, choices, list) now belongs to a group. Each person has their own group, created on first sign-in. Migration `0002` creates a group for each existing user and links the data.
+- **Categories:** six starter categories, editable in Settings. Each product has a category and an emoji. The List can be grouped by store or by category.
+- **Names and merging:** duplicate names (ignoring case and accents) are refused. In Product, "Juntar com outro produto…" (Merge with another product) moves offers, choice, list items and purchases to the target product.
+- **Price history:** every price change on an offer is recorded. The offer shows up/down and a chart.
+- **Purchase history:** "Concluir compras" (Finish shopping) on the List records the purchase and clears the checked items. The History tab needs a connection.
+- **Emoji:** picked by you, or suggested by the AI if it's set up.
 
-O que mudou:
-- **Grupo:** os dados (lojas, produtos, ofertas, escolhas, lista) passam a pertencer a um grupo. Cada pessoa tem um grupo próprio, criado no primeiro login. A migração `0002` cria o grupo de cada utilizador existente e liga os dados. Ainda não há convites. `choices` mantém a chave primária por utilizador, que a fase da partilha terá de refazer.
-- **Categorias:** seis categorias iniciais, editáveis em Definições. Cada produto tem categoria e emoji. A Lista agrupa por Loja ou por Categoria.
-- **Nomes e juntar:** nomes repetidos (sem contar maiúsculas e acentos) são recusados. Em Produto, "Juntar com outro produto…" passa ofertas, escolha, itens da lista e compras para o produto de destino.
-- **Histórico de preços:** cada mudança de preço de uma oferta fica registada. A oferta mostra "Subiu/Desceu" e o gráfico.
-- **Histórico de compras:** "Concluir compras" na Lista grava a compra e limpa os itens marcados. O separador Histórico só funciona com ligação.
-- **Emoji:** escolhido por ti, ou sugerido pela IA se estiver ligada.
+### Before upgrading a database with data
 
-### Antes de atualizar uma base com dados
-
-Faz uma cópia, porque a migração `0002` altera todas as tabelas de dados:
-
-```sh
-npx wrangler d1 export app-compras --local --output backup-AAAA-MM-DD.sql
-npx wrangler d1 export app-compras --remote --output backup-AAAA-MM-DD.sql
-```
-
-Depois aplica as migrações (`0002` a `0005`):
+Make a backup, because migration `0002` changes every data table:
 
 ```sh
-npx wrangler d1 migrations apply app-compras --local
-npx wrangler d1 migrations apply app-compras --remote
+npx wrangler d1 export app-compras --local --output backup-YYYY-MM-DD.sql
+npx wrangler d1 export app-compras --remote --output backup-YYYY-MM-DD.sql
 ```
 
-Aplica as migrações remotas antes do deploy do código novo. Um grupo criado pelo código antigo depois da migração `0003` ficaria sem categorias iniciais.
-
-## Fase 4: fotos, partilha do grupo e sugestões
-
-- **Fotos dos produtos:** miniaturas de 256 px guardadas na D1 (tabela `product_photos`). Em Produto, "Categoria e ícone" permite tirar, trocar ou remover a foto. As já vistas ficam em cache no telemóvel e aparecem sem rede. Ao ler um rótulo com IA, podes usar a foto também para o produto.
-- **Partilha do grupo:** em Definições, "Grupo". O dono convida por email (a app não envia emails: avisa a pessoa tu). Quem tem um convite pendente entra com a conta Google desse email, **sem precisar de estar em `ALLOWED_EMAILS`**. O convite não é aceite sozinho: em Definições aparece "X convidou-te" com **Aceitar** e **Recusar**. Ao aceitar, passa a ver o teu grupo em vez do dele (que fica guardado). Todos os membros editam tudo. Só o dono convida e remove (máximo de 10 convites pendentes). Quem sai ou é removido e não está em `ALLOWED_EMAILS` perde o acesso.
-  - A pessoa convidada tem de estar como utilizador de teste na consola Google (Google Auth Platform, Público-alvo), enquanto a app estiver em modo de teste.
-  - `ALLOWED_EMAILS` continua a ser a lista de quem pode usar a app por conta própria (o dono, tu).
-- **Sugestões de compras:** na Lista, "Sugestões de compras". Indicas para quantos dias e a app sugere o que costumas comprar, com base no histórico (intervalo e quantidade habituais, mínimo 2 compras por produto). Opcionalmente, "Pedir à IA para rever" envia ao fornecedor os nomes, datas e quantidades; só aceita produtos que já existem.
-
-Migrações novas: `0006_product_photos` e `0007_group_invites`. Aplica-as antes do deploy:
+Then apply the migrations (`0002` to `0005`):
 
 ```sh
 npx wrangler d1 migrations apply app-compras --local
 npx wrangler d1 migrations apply app-compras --remote
 ```
 
-## Fase 5: preços, histórico, código de barras, descontos e gastos
+Apply the remote migrations before deploying the new code. A group created by the old code after migration `0003` would have no starter categories.
 
-- **Preços desatualizados:** passados 60 dias sem registar ou editar a oferta, aparece "⚠ preço de há N meses" em Comparar, Produto e Lista. Na Lista, com "Estou em" essa loja, "Confirmar preço" regista o mesmo preço com a data de hoje. Não muda a ordem nem a escolha "a mais barata".
-- **Desfazer e corrigir:** depois de "Concluir compras" aparece "Desfazer" durante 15 segundos. No Histórico, cada ida tem "Voltar a pôr na lista" e "Apagar compra", e cada linha "Corrigir" (loja, preço pago, quantidade) e "Apagar".
-- **Código de barras (opcional):** no formulário de oferta, "Código de barras (opcional)". Escreves o código ou lês com a câmara. A app consulta o Open Food Facts (pelo servidor) e preenche marca, tamanho e nutrição por 100 g/ml. Se o código não existir ou o serviço falhar, preenches à mão ou com foto. A leitura usa o `BarcodeDetector` nativo do Chrome/Android e, onde não existe (Safari no iPhone), a biblioteca `barcode-detector` (ZXing em WebAssembly, ~900 KB, só descarrega quando abres a câmara). A cobertura de produtos portugueses no Open Food Facts não está verificada.
-- **Desconto da loja:** em Definições, cada loja pode ter um desconto em toda a compra (percentagem, data de fim opcional, nota). Na Lista, "Compensa fazer tudo numa loja?" compara "tudo na loja com desconto" com "repartido pelas lojas" usando os itens por comprar. O desconto não altera os preços das ofertas, a comparação por produto nem a escolha "a mais barata".
-- **Resumo de gastos:** em Histórico, "Resumo de gastos" mostra, por mês (últimos 12), o total e a divisão por categoria e por loja. Só conta linhas com preço.
+## Phase 4: photos, group sharing and suggestions
 
-Migração nova: `0008_store_discount` (aditiva).
+- **Product photos:** 256 px thumbnails stored in D1 (`product_photos` table). In Product, "Categoria e ícone" (Category and icon) lets you take, replace or remove the photo. Photos already seen are cached on the phone and show without a network. When reading a label with AI, you can also use the photo for the product.
+- **Group sharing:** in Settings, "Grupo". The owner invites by email (the app doesn't send emails: tell the person yourself). Someone with a pending invite signs in with that email's Google account, **without needing to be in `ALLOWED_EMAILS`**. The invite isn't accepted automatically: Settings shows "X invited you" with **Accept** and **Decline**. After accepting, they see your group instead of theirs (which is kept). All members can edit everything. Only the owner invites and removes (up to 10 pending invites). Someone who leaves or is removed and isn't in `ALLOWED_EMAILS` loses access.
+  - The invited person must be a test user in the Google console (Google Auth Platform, Audience) while the app is in testing mode.
+  - `ALLOWED_EMAILS` is still the list of people who can use the app on their own (the owner, you).
+- **Shopping suggestions:** on the List, "Sugestões de compras" (Shopping suggestions). You say how many days to plan for and the app suggests what you usually buy, based on history (usual interval and quantity, at least 2 purchases per product). Optionally, "Pedir à IA para rever" (Ask the AI to review) sends the provider the names, dates and quantities; it only accepts products that already exist.
 
-## Deploy com migrações
+New migrations: `0006_product_photos` and `0007_group_invites`. Apply them before deploying:
 
-`npm run deploy` exporta a base remota para `backups/` (fora do git), aplica as migrações remotas e só depois faz o deploy do código. As migrações são aditivas, por isso o código antigo continua a funcionar entre os dois passos. Para publicar só o código: `npm run deploy:code`. Este script ainda não foi corrido contra a Cloudflare: confirma no primeiro deploy se o comando de migrações pede confirmação.
+```sh
+npx wrangler d1 migrations apply app-compras --local
+npx wrangler d1 migrations apply app-compras --remote
+```
+
+## Phase 5: prices, history, barcodes, discounts and spending
+
+- **Stale prices:** after 60 days without recording or editing an offer, "⚠ price from N months ago" appears in Compare, Product and List. On the List, with "Estou em" (I'm at) set to that store, "Confirmar preço" (Confirm price) records the same price with today's date. It doesn't change the order or the "cheapest" choice.
+- **Undo and fix:** after "Concluir compras", "Desfazer" (Undo) shows for 15 seconds. In History, each trip has "put back on the list" and "delete purchase", and each line has "fix" (store, price paid, quantity) and "delete".
+- **Barcode (optional):** in the offer form, "Código de barras (opcional)". You type the code or scan it with the camera. The app queries Open Food Facts (through the server) and fills in brand, size and nutrition per 100 g/ml. If the code doesn't exist or the service fails, you fill it in by hand or from a photo. Scanning uses Chrome/Android's native `BarcodeDetector` and, where it doesn't exist (Safari on iPhone), the `barcode-detector` library (ZXing in WebAssembly, ~900 KB, only downloaded when you open the camera). Coverage of Portuguese products in Open Food Facts hasn't been checked.
+- **Store discount:** in Settings, each store can have a discount on the whole purchase (percentage, optional end date, note). On the List, "Compensa fazer tudo numa loja?" (Is it worth buying everything in one store?) compares "everything in the discounted store" with "split across stores" using the items still to buy. The discount doesn't change offer prices, the per-product comparison or the "cheapest" choice.
+- **Spending summary:** in History, "Resumo de gastos" (Spending summary) shows, per month (last 12), the total and the split by category and by store. It only counts lines with a price.
+
+New migration: `0008_store_discount` (additive).
+
+## Deploy with migrations
+
+`npm run deploy` exports the remote database to `backups/` (outside git), applies the remote migrations and only then deploys the code. The migrations are additive, so the old code keeps working between the two steps. To deploy only the code: `npm run deploy:code`. This script hasn't been run against Cloudflare yet: on the first deploy, check whether the migrations command asks for confirmation.
