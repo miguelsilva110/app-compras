@@ -8,3 +8,5 @@ dist/
 shots/
 backup-*.sql
 backups/
+AGENTS.md
+docs/superpowers/
